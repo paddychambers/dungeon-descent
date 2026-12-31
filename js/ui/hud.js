@@ -9,7 +9,7 @@ const FOE = '<svg class="foe" viewBox="0 0 22 12"><path d="M11 0l11 12-11-4L0 12
 
 export class HUD {
   constructor(G) {
-    this.G = G; this.el = {}; for (const id of ['hud', 'points', 'score-n', 'score-bar', 'health', 'perks', 'round', 'round-n', 'round-sub', 'combo', 'pause-btn', 'cross', 'marker', 'ring', 'gains', 'ammo', 'gun-name', 'mag', 'spare', 'prompt', 'banner', 'perk-card', 'toast', 'stick', 'buttons', 'hint-move', 'hint-aim', 'fps', 'hurt']) this.el[id] = $(id);
+    this.G = G; this.el = {}; for (const id of ['hud', 'points', 'score-n', 'score-bar', 'health', 'perks', 'round', 'round-n', 'round-sub', 'combo', 'pause-btn', 'cross', 'marker', 'reload', 'ring', 'gains', 'ammo', 'gun-name', 'mag', 'spare', 'prompt', 'banner', 'perk-card', 'toast', 'stick', 'buttons', 'hint-move', 'hint-aim', 'fps', 'hurt']) this.el[id] = $(id);
     this.ticks = [...this.el.cross.querySelectorAll(':scope > i')]; this.hpB = this.el.health.querySelector('b'); this.hpS = this.el.health.querySelector('s'); this.scoreB = this.el['score-bar'].querySelector('b'); this.comboT = this.el.combo.querySelector('span'); this.comboB = this.el.combo.querySelector('b'); this.knob = this.el.stick.querySelector('i');
     this.el.ring.innerHTML = FOE.repeat(6) + HIT.repeat(3); this.foes = [...this.el.ring.querySelectorAll('.foe')]; this.hits = [...this.el.ring.querySelectorAll('.hit')].map(el => ({ el, t: 0, x: 0, z: 0 })); this.hitN = 0;
     for (let i = 0; i < 5; i++) this.el.gains.append(document.createElement('span')); this.gains = [...this.el.gains.children].map(el => ({ el, t: 9 })); this.gainN = 0; this.cache = {}; this.btn = {}; this.anims = {}; this.reset(); this.listen();
@@ -60,6 +60,7 @@ export class HUD {
 
     // Crosshair and hit marker.
     const gap = Math.round((6 + (s.def.pellets > 1 ? 15 : s.def.spread * 6 + guns.bloom * 5) + Math.min(10, p.speed * 1.1) * (s.def.pellets > 1 ? 0.3 : 1) + (p.grounded ? 0 : 6)) * 2) / 2; this.gap = damp(this.gap || gap, gap, 24, dt); this.set('gap', Math.round(this.gap * 2), v => { const g = v / 2 + 4.5, t = this.ticks; t[0].style.transform = `translateX(${-g}px)`; t[1].style.transform = `translateX(${g}px)`; t[2].style.transform = `translateY(${-g}px)`; t[3].style.transform = `translateY(${g}px)`; });
+    const rp = guns.reloadProgress; this.set('rp', Math.round(rp * 50), v => { el.reload.style.opacity = v ? 0.9 : 0; el.reload.lastElementChild.style.strokeDasharray = `${v * 2} 100`; });
     this.set('on', guns.onHead ? 2 : guns.on || guns.trigger ? 1 : 0, v => { el.cross.className = v === 2 ? 'head' : v ? 'on' : ''; }); const k = this.mark; k.t += dt; const life = k.kind === 2 ? 0.34 : 0.19, a = clamp01(1 - (k.t - life * 0.4) / (life * 0.6)); if (a > 0 || this.cache.mk) { this.cache.mk = a > 0; el.marker.style.opacity = a; const z = (k.kind === 2 ? 1.3 : k.kind === 1 ? 1.12 : 0.85) * (1 + 0.55 * Math.exp(-k.t * 26)); el.marker.style.transform = `scale(${z.toFixed(3)})`; this.set('mkc', k.kind === 2 ? '#ff4a2e' : k.kind === 1 ? '#ffae3d' : '#fff', v => { el.marker.style.color = v; }); }
 
     // Threat ring: who is close but off screen, and where that hit came from.

@@ -8,7 +8,7 @@ import { clamp, clamp01, damp, lerp, rand, smooth, wrapAngle, invLerp, DEG, TAU 
 export class Guns {
   constructor(G) {
     this.G = G; this.models = new Map(); this.slots = []; this.cur = 0; this.target = { x: 0, y: 1, z: -10 };
-    this.aim = { e: null, err: 9, dist: 0, x: 0, y: 0, z: 0, s: 0 }; this.reloadPose = { hand: 0, belt: 0, tilt: 0, roll: 0, toSlide: false }; this.shotId = 1;
+    this.aim = { e: null, err: 9, dist: 0, x: 0, y: 0, z: 0, s: 0 }; this.reloadPose = { hand: 0, belt: 0, tilt: 0, roll: 0, turn: 0, lift: 0, toSlide: false }; this.shotId = 1;
     for (const id in WEAPONS) this.modelFor(id, 'common');
     this.reset();
   }
@@ -103,22 +103,25 @@ export class Guns {
     const s = this.slot, r = s.def.reload; if (this.reloading || s.mag >= s.def.mag || s.spare <= 0 || this.swapT > 0 || !this.G.player.alive) return;
     this.reloading = { t: 0, step: 0, stage: r.type === 'shell' ? 'start' : 'mag', r }; this.G.events.emit('reload', s, 1 - s.mag / s.def.mag); if (r.type === 'mag') this.G.audio.play('swap', { gain: 0.35 });
   }
-  cancelReload() { this.reloading = null; const m = this.model; if (m) { m.mag.visible = true; m.mag.position.set(0, 0, 0); } Object.assign(this.reloadPose, { hand: 0, belt: 0, tilt: 0, roll: 0, toSlide: false }); }
+  cancelReload() { this.reloading = null; const m = this.model; if (m) { m.mag.visible = true; m.mag.position.set(0, 0, 0); } Object.assign(this.reloadPose, { hand: 0, belt: 0, tilt: 0, roll: 0, turn: 0, lift: 0, toSlide: false }); }
+  // 0 to 1 while reloading, for the ring round the crosshair.
+  get reloadProgress() { const R = this.reloading; if (!R) return 0; const s = this.slot; return R.r.type === 'mag' ? R.t / R.r.time : R.stage === 'end' ? 1 : (s.mag + (R.stage === 'shells' ? R.t / R.r.per : 0)) / s.def.mag; }
 
   updateReload(dt, want, auto) {
     const R = this.reloading, s = this.slot, r = R.r, P = this.reloadPose, A = this.G.audio, m = this.model; R.t += dt;
     if (r.type === 'mag') {
       const u = R.t / r.time, at = (k, fn) => { if (R.step === k) { R.step++; fn(); } };
       if (u > 0.2) at(0, () => { A.play('magOut'); m.mag.visible = false; const q = this.G.player, w = m.group.localToWorld(TMP.copy(m.anchors.mag)); this.G.fx.debris.add(w.x, w.y, w.z, q.vx * 0.5 + rand(-0.4, 0.4), -0.6, q.vz * 0.5 + rand(-0.4, 0.4), 0.05, 0.13, 0.06, 0.32, 0.34, 0.38, 4, 'casing'); });
-      if (u > 0.46) at(1, () => { m.mag.visible = true; }); if (u > 0.62) at(2, () => { A.play('magIn'); this.G.player.gunR.v += 1.6; const n = Math.min(s.def.mag - s.mag, s.spare); s.mag += n; s.spare -= n; }); if (u > 0.82) at(3, () => { A.play('rack', { gain: 0.9 }); this.G.player.gunR.v -= 1.8; });
-      P.hand = u < 0.16 ? smooth(u / 0.16) : u < 0.9 ? 1 : smooth((1 - u) / 0.1); P.belt = u < 0.2 ? 0 : u < 0.4 ? smooth((u - 0.2) / 0.16) : smooth((0.6 - u) / 0.18); P.toSlide = u > 0.72; P.tilt = 0.12 * Math.sin(u * Math.PI); P.roll = u > 0.7 ? -0.35 : 0.1; m.mag.position.y = u > 0.46 && u < 0.62 ? -0.16 * (1 - smooth((u - 0.46) / 0.16)) : 0;
+      if (u > 0.46) at(1, () => { m.mag.visible = true; }); if (u > 0.62) at(2, () => { A.play('magIn'); this.G.player.gunR.v += 5.5; this.G.player.gunX.v -= 1.1; const n = Math.min(s.def.mag - s.mag, s.spare); s.mag += n; s.spare -= n; }); if (u > 0.82) at(3, () => { A.play('rack', { gain: 0.9 }); this.G.player.gunR.v -= 4.5; this.G.player.gunX.v += 1.6; });
+      P.hand = u < 0.16 ? smooth(u / 0.16) : u < 0.9 ? 1 : smooth((1 - u) / 0.1); P.belt = u < 0.2 ? 0 : u < 0.4 ? smooth((u - 0.2) / 0.16) : smooth((0.6 - u) / 0.18); P.toSlide = u > 0.72; const rack = smooth((u - 0.66) / 0.1), out = smooth(u / 0.18) * (1 - smooth((u - 0.4) / 0.2));
+      P.tilt = 0.2 * out - 0.34 * rack; P.roll = 0.28 * out - 0.5 * rack; P.turn = 0.18 * out - 0.38 * rack; P.lift = -0.03 * out + 0.035 * rack; m.mag.position.y = u > 0.46 && u < 0.62 ? -0.16 * (1 - smooth((u - 0.46) / 0.16)) : 0;
       if (u >= 1) { this.cancelReload(); this.G.events.emit('reloaded', s); }
       return;
     }
     // Shell by shell: can be cut short to fire.
     if (R.stage === 'start') { P.hand = smooth(R.t / r.start); if (R.t >= r.start) { R.stage = 'shells'; R.t = 0; } return; }
     if (R.stage === 'shells') {
-      const u = R.t / r.per; P.hand = 1; P.belt = u < 0.5 ? smooth(u / 0.35) : smooth((1 - u) / 0.3); P.tilt = 0.1; P.roll = 0.3; if (u >= 1) { R.t = 0; s.mag++; s.spare--; A.play('shellIn', { vary: 0.08 }); this.G.player.gunR.v += 0.9; this.G.events.emit('shell', s);
+      const u = R.t / r.per; P.hand = 1; P.belt = u < 0.5 ? smooth(u / 0.35) : smooth((1 - u) / 0.3); const push = smooth((u - 0.55) / 0.3) * (1 - smooth((u - 0.9) / 0.1)); P.tilt = 0.04 + 0.12 * push; P.roll = 0.35 + 0.15 * push; P.turn = -0.08 * push; P.lift = -0.03 * P.belt + 0.03 * push; if (u >= 1) { R.t = 0; s.mag++; s.spare--; A.play('shellIn', { vary: 0.08 }); this.G.player.gunR.v += 3.2; this.G.events.emit('shell', s);
         const close = this.aim.e && this.aim.dist < 4.5; if (s.mag >= s.def.mag || s.spare <= 0 || (want && (!auto || s.mag >= Math.ceil(s.def.mag / 2) || close))) { R.stage = 'end'; R.t = 0; A.play('pump', { gain: 0.9 }); this.pumpT = 1; } }
       return;
     }

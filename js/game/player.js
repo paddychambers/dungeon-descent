@@ -87,10 +87,10 @@ export class Player {
     for (let i = 0; i < JOINTS * 3; i += 3) { if (i === 12 || i === 15 || i === 21 || i === 24) continue; const x = L[i], f = L[i + 2]; P[i] = this.x + x * cw - f * sw; P[i + 1] = this.y + L[i + 1]; P[i + 2] = this.z - x * sw - f * cw; }
 
     // Weapon in hand. Offsets for each pose are blended, then the hands follow.
-    const A = gun.anchors, cpit = Math.cos(c.pitch), spit = Math.sin(c.pitch), bx = 0.2 - po.reload * 0.05 - sprint * 0.1 - po.melee * 0.44, bob = Math.sin(cyc * 2) * 0.012 * run;
-    const reach = A.hold - this.gunX.x - sprint * 0.1 - po.reload * 0.05 - po.melee * 0.16, up = -0.075 - sprint * 0.2 - po.reload * 0.1 - po.swap * 0.34 - po.melee * 0.33 + bob; const lx = L[3] + bx, ly = L[4] + up * cpit + reach * spit, lf = L[5] + reach * cpit - up * spit * 0.6;
+    const A = gun.anchors, cpit = Math.cos(c.pitch), spit = Math.sin(c.pitch), bx = 0.2 + po.reload * 0.13 - sprint * 0.1 - po.melee * 0.44, bob = Math.sin(cyc * 2) * 0.012 * run;
+    const reach = A.hold - this.gunX.x - sprint * 0.1 + po.reload * 0.02 - po.melee * 0.16, up = -0.075 - sprint * 0.2 + po.reload * (0.05 + guns.reloadPose.lift) - po.swap * 0.34 - po.melee * 0.33 + bob; const lx = L[3] + bx, ly = L[4] + up * cpit + reach * spit, lf = L[5] + reach * cpit - up * spit * 0.6;
     const gp = gun.group.position.set(this.x + lx * cw - lf * sw, this.y + ly, this.z - lx * sw - lf * cw); const t = G.guns.target; v1.set(t.x - gp.x, t.y - gp.y - 0.08, t.z - gp.z); const gy = Math.atan2(-v1.x, -v1.z), gpit = Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), near = clamp01((v1.length() - 0.8) / 1.5);
-    e1.set(lerp(c.pitch, gpit, near), yaw + wrapAngle(gy - yaw) * near, 0); q1.setFromEuler(e1); const rl = guns.reloadPose; e1.set(this.gunR.x - sprint * 0.62 + po.reload * (0.36 + rl.tilt) - po.swap * 0.95 - po.melee * 0.75, sprint * 0.85 + po.reload * 0.42, -po.reload * (0.5 + rl.roll) + sprint * 0.25 - this.gunR.x * 0.25); gun.group.quaternion.copy(q1).multiply(q2.setFromEuler(e1)); gun.group.updateMatrixWorld(true);
+    e1.set(lerp(c.pitch, gpit, near), yaw + wrapAngle(gy - yaw) * near, 0); q1.setFromEuler(e1); const rl = guns.reloadPose; e1.set(this.gunR.x - sprint * 0.62 + po.reload * (0.42 + rl.tilt) - po.swap * 0.95 - po.melee * 0.75, sprint * 0.85 + po.reload * (0.62 + rl.turn), -po.reload * (0.5 + rl.roll) + sprint * 0.25 - this.gunR.x * 0.25); gun.group.quaternion.copy(q1).multiply(q2.setFromEuler(e1)); gun.group.updateMatrixWorld(true);
     gun.group.localToWorld(this.muzzle.copy(A.muzzle)); gun.group.localToWorld(this.eject.copy(A.eject));
 
     const rh = J.HAR * 3, lh = J.HAL * 3; let R = v2.copy(gp); const F = v3;
