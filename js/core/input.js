@@ -51,7 +51,7 @@ export class Input {
     const pad = this.pad, opt = { passive: false };
     pad.addEventListener('touchstart', e => { e.preventDefault(); this.device = 'touch'; for (const t of e.changedTouches) this.down(t); }, opt);
     pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) this.moveTouch(t, e.timeStamp); }, opt);
-    const end = e => { e.preventDefault(); for (const t of e.changedTouches) this.up(t); };
+    const end = e => { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) this.up(t); };
     pad.addEventListener('touchend', end, opt);
     pad.addEventListener('touchcancel', end, opt);
 
