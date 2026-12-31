@@ -20,10 +20,20 @@ if (new URLSearchParams(location.search).has('debug')) window.G = G;
   const tell = s => { G.offline = s; if (G.screens) G.screens.showOffline(s); else setTimeout(() => tell(s), 200); };
   if (!('serviceWorker' in navigator)) { tell('none'); return; }
   try {
-    const had = !!navigator.serviceWorker.controller; const reg = await navigator.serviceWorker.register('sw.js'); navigator.storage?.persist?.().catch(() => {});
-    const waiting = w => { tell('update'); G.applyUpdate = () => w.postMessage('activate'); };
+    const had = !!navigator.serviceWorker.controller; let wanted = false, last = 0;
+    const reg = await navigator.serviceWorker.register('sw.js'); navigator.storage?.persist?.().catch(() => {});
+    const waiting = w => { tell('update'); G.applyUpdate = () => { wanted = true; w.postMessage('activate'); }; };
+    const track = w => w.addEventListener('statechange', () => {
+      if (w.state === 'installed' && navigator.serviceWorker.controller) waiting(w);
+      else if (w.state === 'activated' && !wanted) tell('ready');
+      else if (w.state === 'redundant' && !reg.active) tell('none');
+    });
     if (reg.waiting && had) waiting(reg.waiting); else if (reg.active) tell('ready');
-    reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) waiting(w); else if (w.state === 'activated' && !had) tell('ready'); else if (w.state === 'redundant' && !reg.active) tell('none'); }); });
-    let once = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once) { once = true; location.reload(); } });
+    if (reg.installing) track(reg.installing); reg.addEventListener('updatefound', () => track(reg.installing));
+    // The page only reloads when the player asked for the update.
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (wanted) { wanted = false; location.reload(); } });
+    // Home Screen apps resume without reloading, so look for updates then too.
+    const look = () => { if (navigator.onLine === false || Date.now() - last < 6e5) return; last = Date.now(); reg.update().catch(() => {}); };
+    if (reg.active) look(); else last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
   } catch { tell(navigator.serviceWorker.controller ? 'ready' : 'none'); }
 })();
