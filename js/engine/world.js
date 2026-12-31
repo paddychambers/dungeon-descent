@@ -199,7 +199,8 @@ export class World {
     water.position.set(this.well.x, 0.99, this.well.z); this.group.add(water);
 
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(50, 20, 12), skyMaterial());
-    this.sky.frustumCulled = false; this.sky.renderOrder = -1; this.group.add(this.sky);
+    this.sky.frustumCulled = false; this.sky.renderOrder = 10;   // drawn last so hidden sky costs nothing
+    this.group.add(this.sky);
   }
 
   wallFace(b, x, z, dx, dz, y0, y1) {

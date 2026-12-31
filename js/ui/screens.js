@@ -24,7 +24,7 @@ export class Screens {
   // --- main -------------------------------------------------------------------
   main() {
     const G = this.G, b = G.save.best.horde; this.name = 'main'; this.back = 'main'; this.lastEntry = null;
-    this.open(`<h1>Dungeon<br>Descent</h1><p class="sub">The dead have found the cloister. Hold it for as long as you can.</p>
+    this.open(`<h1>Dungeon <br>Descent</h1><p class="sub">The dead have found the cloister. Hold it for as long as you can.</p>
       <div class="menu">${b.score ? `<p class="goal">Your best: <b>${fmt(b.score)}</b>, round <b>${b.round}</b></p>` : ''}
       <button class="go" data-do="play">${b.score ? 'Play Horde' : 'Enter the cloister'}</button><div class="pair"><button data-do="scores">High scores</button><button data-do="settings">Settings</button></div>
       <button data-do="how">How to play</button><p class="note" id="offline"></p></div>`); this.showOffline();
@@ -57,7 +57,7 @@ export class Screens {
   // --- high scores ----------------------------------------------------------------
   scores() {
     const list = this.G.save.scores.horde; this.name = 'scores';
-    this.open(`<div class="head"><h2>High scores</h2><button data-do="goBack">Back</button></div><div class="scroll">${list.length ? `<ol class="scores">${list.map((e, i) => `<li class="${e === this.lastEntry ? 'new' : ''}"><span class="r">${i + 1}</span><span class="v">${fmt(e.score)}</span><span class="w">Round ${e.round}</span><span class="d">${e.kills} kills, best streak ${e.combo}, ${clock(e.time)}. ${esc((e.loadout || []).map(gunName).join(' and '))}. ${esc(e.cause)}, ${new Date(e.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}.</span></li>`).join('')}</ol>` : '<p class="empty">No runs yet. Survive a round or two and your score will be carved here.</p>'}</div>`, true);
+    this.open(`<div class="head"><h2>High scores</h2><button data-do="goBack">Back</button></div><div class="scroll">${list.length ? `<ol class="scores">${list.map((e, i) => `<li class="${e === this.lastEntry ? 'new' : ''}"><span class="r">${i + 1}</span><span class="v">${fmt(e.score)}</span><span class="w">Round ${e.round}</span><span class="d">${e.kills} kills, best streak ${e.combo}, ${clock(e.time)}. ${esc((e.loadout || []).map(gunName).join(' and '))}. ${esc(e.cause)}, ${new Date(e.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(e.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}.</span></li>`).join('')}</ol>` : '<p class="empty">No runs yet. Survive a round or two and your score will be carved here.</p>'}</div>`, true);
   }
   goBack() { this.G.persist(); if (this.back === 'over') this.over(...this.over.args); else this[this.back](); }
 
