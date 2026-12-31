@@ -22,7 +22,7 @@ export const CLOISTER = {
     'W..P.......P..#..G.....G..W',
     '#....G...G....d...........#',
     '#..P...P...P..#..P..T..P..#',
-    '#......S......#...........#',
+    '#........S....#...........#',
     '#.............#...........#',
     '####W#####W######W####W####',
   ],
@@ -38,7 +38,7 @@ export const CLOISTER = {
     [3, 9, 3, 11], [3, 11, 7, 11], [11, 9, 11, 11],
   ],
   // face: which way the object looks out from the wall it is mounted on.
-  doors: [{ id: 'gate', cells: [[14, 4], [14, 5]], also: [[14, 10]], prompt: [13.3, 5], label: 'Raise the crypt gates' }],
+  doors: [{ id: 'gate', cells: [[14, 4], [14, 5]], also: [[14, 10]], prompts: [[13.2, 4.5], [13.2, 10]], label: 'Raise the crypt gates' }],
   racks: [
     { weapon: 'shotgun', cell: [14, 7], face: 'w' },
     { weapon: 'smg', cell: [20, 7], face: 'w' },
