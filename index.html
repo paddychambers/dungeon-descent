@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dungeon Descent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Hold the cloister against endless rounds of undead.">
+<meta name="theme-color" content="#070a0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dungeon Descent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preload" href="fonts/grenze-gotisch-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="vignette"></div><div id="hurt"></div>
+
+  <div id="hud" hidden>
+    <div id="top">
+      <div id="purse"><div id="points">500</div><div id="score"><span id="score-n">0</span><i id="score-bar"><b></b></i></div><div id="health"><b></b><s></s></div><div id="perks"></div></div>
+      <div id="round"><div id="round-n"></div><div id="round-sub"></div><div id="combo"><span></span><i><b></b></i></div></div>
+      <div id="pause-btn" class="round-btn"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12"/></svg></div>
+    </div>
+    <div id="cross"><i></i><i></i><i></i><i></i><u></u><div id="marker"><i></i><i></i><i></i><i></i></div></div>
+    <div id="ring"></div>
+    <div id="gains"></div>
+    <div id="ammo"><div id="gun-name"></div><div id="mag"></div><div id="spare"></div></div>
+    <div id="prompt"><span class="t"></span><span class="s"></span><span class="p"></span></div>
+    <div id="banner"><div class="big"></div><div class="small"></div></div>
+    <div id="perk-card"><div class="icon"></div><div><div class="name"></div><div class="desc"></div></div></div>
+    <div id="toast"></div>
+    <div id="stick"><i></i></div>
+    <div id="buttons"></div>
+    <div id="hint-move" class="hint"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22"/><path d="M32 4v10M32 50v10M4 32h10M50 32h10"/></svg><p>Drag anywhere on this side to move</p></div>
+    <div id="hint-aim" class="hint"><svg viewBox="0 0 64 64"><path d="M8 32h48M16 22 6 32l10 10M48 22l10 10-10 10"/></svg><p>Drag on this side to aim. You fire on your own when an enemy is in your sights</p></div>
+    <div id="fps"></div>
+  </div>
+  <div id="pad"></div>
+  <div id="editor" hidden></div>
+  <main id="screen"></main>
+  <div id="boot"><h1>Dungeon Descent</h1><div class="bar"><b></b></div><p id="boot-msg">Lighting the torches</p></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<noscript>Dungeon Descent needs JavaScript.</noscript>
+</body>
+</html>
