@@ -1,14 +1,16 @@
 // Real multi-touch through the browser's input pipeline, in real time.
+//   node tests/touch.test.js         upright
+//   node tests/touch.test.js wide    sideways
 const { serve, open, check, finish } = require('./lib');
 (async () => {
-  const s = await serve(), t = await open(s.url), { page } = t, cdp = await t.context.newCDPSession(page); const pts = new Map(); const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts.values()] });
+  const s = await serve(), wide = process.argv[2] === 'wide', t = await open(s.url, wide ? { w: 852, h: 393 } : {}), { page } = t, [sx, sy, ax, ay] = wide ? [150, 290, 600, 170] : [90, 620, 300, 460], cdp = await t.context.newCDPSession(page); const pts = new Map(); const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts.values()] });
   const down = (id, x, y) => { pts.set(id, { x, y, id }); return send('touchStart'); }, move = (id, x, y) => { pts.set(id, { x, y, id }); return send('touchMove'); }, up = id => { pts.delete(id); return send(pts.size ? 'touchMove' : 'touchEnd').then(() => pts.size && send('touchEnd').catch(() => {})); };
   const get = f => page.evaluate(f), wait = ms => page.waitForTimeout(ms); const at = id => page.evaluate(id => { const r = G.input.rects.find(q => q.id === id); return [r.x, r.y]; }, id);
   await page.tap('[data-do=play]'); await wait(300); check('tap starts a run', await get(() => G.state === 'play')); await get(() => { G.godMode = true; });
   const hint = () => page.evaluate(() => ['hint-move', 'hint-aim'].map(i => document.getElementById(i).classList.contains('show'))); await page.waitForFunction(() => G.mode.time > 0.7); check('hints show on a first run', (await hint()).every(Boolean));
   const p0 = await get(() => [G.player.x, G.player.z, G.cam.yaw]);
-  await down(1, 90, 620); for (let y = 610; y >= 540; y -= 10) await move(1, 90, y); await page.waitForFunction(() => G.player.speed > 4, null, { timeout: 3000 }).catch(() => {}); const st = await get(() => ({ a: G.input.stick.active, y: G.input.move.y, sp: G.player.speed })); check('left thumb moves', st.a && st.y > 0.9 && st.sp > 4, st);
-  await down(2, 300, 460); for (let x = 292; x >= 220; x -= 8) await move(2, x, 460); await wait(200); const p1 = await get(() => [G.player.x, G.player.z, G.cam.yaw, G.input.touches.size]); check('right thumb aims while moving', p1[3] === 2 && Math.abs(p1[2] - p0[2]) > 0.25, p1);
+  await down(1, sx, sy); for (let y = sy - 10; y >= sy - 80; y -= 10) await move(1, sx, y); await page.waitForFunction(() => G.player.speed > 4, null, { timeout: 3000 }).catch(() => {}); const st = await get(() => ({ a: G.input.stick.active, y: G.input.move.y, sp: G.player.speed })); check('left thumb moves', st.a && st.y > 0.9 && st.sp > 4, st);
+  await down(2, ax, ay); for (let x = ax - 8; x >= ax - 80; x -= 8) await move(2, x, ay); await wait(200); const p1 = await get(() => [G.player.x, G.player.z, G.cam.yaw, G.input.touches.size]); check('right thumb aims while moving', p1[3] === 2 && Math.abs(p1[2] - p0[2]) > 0.25, p1);
   const [jx, jy] = await at('jump'); await down(3, jx, jy); let air = false; for (let i = 0; i < 12 && !air; i++) { await wait(40); air = await get(() => !G.player.grounded); } check('third finger jumps at the same time', air);
   const yaw = await get(() => G.cam.yaw); for (let x = jx - 12; x > jx - 90; x -= 10) await move(3, x, jy - 10); await wait(150); check('sliding off a button keeps aiming', Math.abs(await get(() => G.cam.yaw) - yaw) > 0.15);
   await get(() => { G.input.clear(); }); pts.clear(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }).catch(() => {}); await wait(150); check('releasing stops movement', await get(() => G.input.move.y === 0 && !G.input.stick.active));

@@ -3,7 +3,7 @@
 // hit testing, so any number of fingers work together and every action starts on
 // touchstart, not on the delayed click event.
 
-import { BUTTONS, STICK, KEYS } from '../config/controls.js';
+import { BUTTONS, placed, STICK, KEYS } from '../config/controls.js';
 import { LOOK } from '../config/feel.js';
 import { clamp, invLerp, lerp } from './math.js';
 
@@ -39,7 +39,7 @@ export class Input {
     this.rects = [];
     for (const b of Object.values(BUTTONS)) {
       if (b.manualOnly && !this.settings.manualFire) continue;
-      const o = { ...b, ...(this.settings.layout[b.id] || {}) };
+      const o = placed(b, this.settings, w > h);
       const x = clamp(w - this.safe.r - o.x, o.r, w - o.r);
       const y = clamp(h - this.safe.b - o.y, o.r, h - o.r);
       this.rects.push({ id: b.id, x, y, r: o.r, label: b.label });

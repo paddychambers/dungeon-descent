@@ -1,6 +1,6 @@
 // Menus, settings, high scores, end of run, and the button layout editor.
 import { ICONS, PERK_ICONS } from './icons.js';
-import { BUTTONS } from '../config/controls.js';
+import { BUTTONS, placed } from '../config/controls.js';
 import { WEAPONS, RARITY } from '../config/weapons.js';
 import { PERKS } from '../config/perks.js';
 import { VERSION } from '../config/version.js';
@@ -77,13 +77,16 @@ export class Screens {
   flip(b) { const S = this.G.settings, k = b.dataset.k; S[k] = !S[k]; if (k === 'shakeOn') S.shake = S[k] ? 1 : 0; b.setAttribute('aria-checked', S[k]); this.G.applySettings(); this.G.persist(); }
   choose(b) { const S = this.G.settings; S[b.dataset.k] = b.dataset.v; for (const o of b.parentElement.children) o.setAttribute('aria-pressed', o === b); this.G.applySettings(); this.G.persist(); }
 
+  // Turning the phone while moving buttons keeps the changes and shows the other layout.
+  rotated() { if (!this.editor.hidden) { this.keep(); this.edit(); } }
+
   // --- layout editor -------------------------------------------------------------------
   edit() {
-    const G = this.G, I = G.input, ed = this.editor, L = JSON.parse(JSON.stringify(G.settings.layout)); this.el.className = ''; ed.hidden = false;
+    const G = this.G, I = G.input, ed = this.editor, wide = ed.parentElement.clientWidth > ed.parentElement.clientHeight, key = wide ? 'layoutWide' : 'layout', L = JSON.parse(JSON.stringify(G.settings[key])); this.keep = () => { G.settings[key] = L; G.persist(); }; this.el.className = ''; ed.hidden = false;
     ed.innerHTML = `<div class="bar"><p>Drag a button to move it. Tap one, then use the slider to resize it.</p><input type="range" min="22" max="60" step="1" value="35" aria-label="Button size"><div class="pair"><button data-e="reset">Reset</button><button class="go" data-e="save" style="font-size:22px;padding:17px">Save</button></div></div>`; const slider = ed.querySelector('input'); let sel = null, drag = null; const items = {}, w = ed.clientWidth, h = ed.clientHeight, sf = I.safe;
-    const val = id => ({ x: BUTTONS[id].x, y: BUTTONS[id].y, r: BUTTONS[id].r, ...(L[id] || {}) }); const put = id => { const v = val(id), d = items[id], x = clamp(w - sf.r - v.x, v.r, w - v.r), y = clamp(h - sf.b - v.y, v.r, h - v.r); Object.assign(d.style, { left: x - v.r + 'px', top: y - v.r + 'px', width: v.r * 2 + 'px', height: v.r * 2 + 'px' }); };
+    const val = id => { const { x, y, r } = placed(BUTTONS[id], { [key]: L }, wide); return { x, y, r }; }; const put = id => { const v = val(id), d = items[id], x = clamp(w - sf.r - v.x, v.r, w - v.r), y = clamp(h - sf.b - v.y, v.r, h - v.r); Object.assign(d.style, { left: x - v.r + 'px', top: y - v.r + 'px', width: v.r * 2 + 'px', height: v.r * 2 + 'px' }); };
     for (const b of Object.values(BUTTONS)) { if (b.manualOnly && !G.settings.manualFire) continue; const d = document.createElement('div'); d.className = 'act'; d.innerHTML = ICONS[b.id] + `<span>${b.label}</span>`; ed.append(d); items[b.id] = d; put(b.id); d.addEventListener('pointerdown', e => { e.preventDefault(); d.setPointerCapture(e.pointerId); for (const o of Object.values(items)) o.classList.remove('sel'); d.classList.add('sel'); sel = b.id; slider.value = val(b.id).r; drag = { id: b.id, x: e.clientX, y: e.clientY, v: val(b.id) }; }); d.addEventListener('pointermove', e => { if (!drag || drag.id !== b.id) return; const v = drag.v; L[b.id] = { r: v.r, x: clamp(v.x - (e.clientX - drag.x), v.r - sf.r, w - v.r), y: clamp(v.y - (e.clientY - drag.y), v.r - sf.b, h * 0.62) }; put(b.id); }); const end = () => { drag = null; }; d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); }
     slider.oninput = () => { if (!sel) return; L[sel] = { ...val(sel), r: +slider.value }; put(sel); };
-    ed.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; if (b.dataset.e === 'reset') { for (const k in L) delete L[k]; for (const id in items) put(id); return; } G.settings.layout = L; G.persist(); G.hud.layout(); ed.hidden = true; ed.innerHTML = ''; ed.onclick = null; this.settings(); };
+    ed.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; if (b.dataset.e === 'reset') { for (const k in L) delete L[k]; for (const id in items) put(id); return; } this.keep(); G.hud.layout(); ed.hidden = true; ed.innerHTML = ''; ed.onclick = null; this.settings(); };
   }
 }

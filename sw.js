@@ -1,7 +1,7 @@
 // Offline support. On install every file below is stored on the device; after
 // that the game never needs the network. FILES and VERSION are written by
 // `node tools/precache.mjs`: run it after changing any file.
-const VERSION = 'b4a68fd4b2';
+const VERSION = '7f93cc49de';
 const FILES = [
   './',
   'css/style.css',

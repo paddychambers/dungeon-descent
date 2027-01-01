@@ -3,7 +3,7 @@
 A 3D action game for iPhone Safari that also plays offline. Plain HTML, CSS and
 JavaScript with Three.js. No build step, no external requests, about 1.3 MB.
 
-This is version 0.1: **Horde mode with simple graphics**.
+This is version 0.1.1: **Horde mode with simple graphics**.
 
 ## Put it on an iPhone
 
@@ -12,6 +12,9 @@ This is version 0.1: **Horde mode with simple graphics**.
 3. While still online, open it **from the new icon** and wait for the menu to say
    **Ready to play offline**. The icon keeps its own storage, separate from Safari.
 4. Before a flight, switch on Airplane Mode and open it once to be sure.
+
+Opened from the icon, the game fills the screen with no address bar or tabs. It
+plays upright or sideways, and each way up keeps its own button layout.
 
 Low Power Mode limits Safari to 30 frames a second. Turn it off for smooth play.
 
@@ -64,9 +67,10 @@ They need Node and Playwright. Each one runs on its own.
 
 ```
 node tests/response.test.js      # input delay, counted in frames
-node tests/touch.test.js         # real multi-touch
+node tests/touch.test.js         # real multi-touch; add "wide" for sideways
+node tests/rotate.test.js        # turning the phone mid-fight
 node tests/offline.test.js       # installs, stops the server, then plays
-node tests/update.test.js        # a new version reaches an installed copy
+node tests/update.test.js        # a new version reaches an installed copy; add "slow"
 node tests/soak.test.js 0.7 900  # a bot plays 900 seconds; add "god" to go deep
 ```
 

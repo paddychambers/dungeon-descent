@@ -40,7 +40,7 @@ export class Game {
     this.player = new Player(this); this.guns = new Guns(this); this.perks = new Perks(this); this.enemies = new Enemies(this); this.props = new Props(this); progress(0.9); await pause();
     this.modes = {}; for (const k in MODES) this.modes[k] = new MODES[k](this); this.mode = this.modes.horde; this.quality = new Quality(this); this.cam.resize(1, 2); this.hud = new HUD(this); this.screens = new Screens(this);
 
-    this.applySettings(); new ResizeObserver(() => this.resize()).observe(document.getElementById('app')); window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250)); this.resize();
+    this.applySettings(); new ResizeObserver(() => this.resize()).observe(document.getElementById('app')); window.addEventListener('orientationchange', () => { for (const t of [250, 700]) setTimeout(() => { this.resize(); this.hud.layout(); }, t); }); this.resize();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.audio.suspend(); this.persist(); } else { this.last = 0; if (this.audio.ctx) this.audio.unlock(); } }); window.addEventListener('pagehide', () => this.persist());
     // iOS only lets sound start, or restart after a call, from a finished tap.
     for (const n of ['touchend', 'click', 'keydown']) window.addEventListener(n, () => { if (this.audio.ctx ? this.audio.ctx.state !== 'running' : false) this.audio.unlock(); }, { passive: true });
@@ -64,8 +64,11 @@ export class Game {
   toggleMute() { this.settings.muted = !this.settings.muted; this.audio.applyVolume(); this.persist(); }
 
   resize() {
-    const a = document.getElementById('app'), w = a.clientWidth, h = a.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(this.quality.dpr); this.renderer.setSize(w, h, false); this.cam.resize(w, h); this.fx.numbers.view.value.set(w, h); if (this.w !== w || this.h !== h) { this.w = w; this.h = h; this.hud.layout(); }
+    const a = document.getElementById('app'), w = a.clientWidth, h = a.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(this.quality.dpr); this.renderer.setSize(w, h, false); this.cam.resize(w, h); this.fx.numbers.view.value.set(w, h); if (this.w !== w || this.h !== h) { const turned = this.w && (this.w > this.h) !== (w > h); this.w = w; this.h = h; if (turned) this.rotated(); this.hud.layout(); }
   }
+
+  // Turning the phone moves every control, so hold the fight until the player is ready.
+  rotated() { this.input.clear(); this.pause(); this.screens.rotated(); }
 
   // --- flow ---------------------------------------------------------------------
   start(id) {

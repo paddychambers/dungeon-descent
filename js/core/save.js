@@ -12,6 +12,7 @@ const defaults = () => ({
     volume: 0.9, muted: false, playInSilentMode: true,
     quality: 'medium', autoQuality: true, shake: 1, shakeOn: true, damageNumbers: true, showFps: false,
     layout: {},              // per-button overrides from the layout editor
+    layoutWide: {},          // the same, for when the phone is sideways
   },
   scores: { horde: [], descent: [] },
   best: { horde: { score: 0, round: 0, combo: 0 } },

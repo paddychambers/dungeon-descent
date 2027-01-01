@@ -41,9 +41,7 @@ export class HUD {
 
   layout() {
     const I = this.G.input, rects = I.layout(), box = this.el.buttons; box.innerHTML = ''; this.btn = {}; let top = 1e9; for (const r of rects) { const d = document.createElement('div'); d.className = 'act'; d.dataset.id = r.id; Object.assign(d.style, { left: r.x - r.r + 'px', top: r.y - r.r + 'px', width: r.r * 2 + 'px', height: r.r * 2 + 'px' }); d.innerHTML = ICONS[r.id]; box.append(d); this.btn[r.id] = d; if (r.x > I.w * 0.6) top = Math.min(top, r.y - r.r); }
-    const cy = I.h * (0.5 - this.G.cam.shift); this.cx = I.w / 2; this.cy = cy; for (const id of ['cross', 'ring', 'gains']) this.el[id].style.transform = `translate(${I.w / 2}px, ${cy}px)`; this.ringR = Math.min(I.w * 0.36, 150); this.el.ammo.style.bottom = Math.min(I.h * 0.55, I.h - top + 14) + 'px'; this.el.ammo.style.right = '';
-    // Sideways there is no room above the buttons, so ammo sits beside them.
-    if (I.w > I.h) { const left = Math.min(I.w, ...rects.filter(r => r.x > I.w * 0.6).map(r => r.x - r.r)); Object.assign(this.el.ammo.style, { bottom: '22px', right: I.w - left + 16 + 'px' }); }
+    const cy = I.h * (0.5 - this.G.cam.shift); this.cx = I.w / 2; this.cy = cy; for (const id of ['cross', 'ring', 'gains']) this.el[id].style.transform = `translate(${I.w / 2}px, ${cy}px)`; this.ringR = Math.min(I.w * 0.36, I.h * 0.36, 150); this.el.ammo.style.bottom = Math.min(I.h * 0.55, I.h - top + 14) + 'px'; if (I.w > I.h) this.el.ammo.style.bottom = 'auto';   // the stylesheet puts it by the pause button, clear of both thumbs
     I.extra = [{ id: 'pause', on: true }, { id: 'interact', on: false }]; const p = this.el['pause-btn'].getBoundingClientRect(); Object.assign(I.extra[0], { x0: p.left - 10, x1: p.right + 14, y0: p.top - 14, y1: p.bottom + 12 }); this.promptArea(); this.el.hud.classList.toggle('mouse', I.device === 'mouse');
   }
   promptArea() { const q = this.el.prompt.getBoundingClientRect(), a = this.G.input.extra[1]; if (a && q.width) Object.assign(a, { x0: q.left - 8, x1: q.right + 8, y0: q.top - 8, y1: q.bottom + 8 }); }
