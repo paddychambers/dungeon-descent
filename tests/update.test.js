@@ -5,7 +5,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { ROOT, serve, open, check, finish } = require('./lib');
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-update-')); for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'fonts', 'icons', 'js', 'lib', 'tools']) fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-update-')); for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'assets', 'css', 'fonts', 'icons', 'js', 'lib', 'tools']) fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
   const stamp = () => execFileSync('node', [path.join(dir, 'tools/precache.mjs')]); stamp();
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })); const s = await serve(dir), t = await open(s.url, { sw: true }), { page } = t;
   await page.waitForFunction(() => G.offline === 'ready', null, { timeout: 15000 }); await page.evaluate(() => { G.save.stats.runs = 7; G.persist(); });

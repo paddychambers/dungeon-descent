@@ -17,7 +17,7 @@ export const U = {
   uMoonCol: { value: new THREE.Color(0.36, 0.5, 0.74) },
 };
 
-const LIGHTS = /* glsl */`
+export const LIGHTS = /* glsl */`
   uniform vec4 uLPos[${MAX_LIGHTS}]; uniform vec3 uLCol[${MAX_LIGHTS}];
   vec3 movingLights(vec3 p, vec3 n) {
     vec3 sum = vec3(0.);
@@ -28,7 +28,7 @@ const LIGHTS = /* glsl */`
     }
     return sum;
   }`;
-const FOG = /* glsl */`
+export const FOG = /* glsl */`
   uniform vec3 uFogColor; uniform float uFogDensity; uniform float uTime;
   float fogAmount(vec3 p) {
     float d = distance(p, cameraPosition) * uFogDensity;

@@ -14,6 +14,7 @@ import { QUALITY } from '../config/feel.js';
 import { MODES } from '../modes/index.js';
 import { CameraRig } from './camera.js';
 import { Player } from './player.js';
+import { loadDelver } from '../engine/delver.js';
 import { Enemies } from './enemies.js';
 import { Guns } from './gunplay.js';
 import { Perks } from './perks.js';
@@ -34,10 +35,10 @@ export class Game {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.18; this.renderer.info.autoReset = true;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x04070a); this.camera = new THREE.PerspectiveCamera(80, 0.5, 0.08, 120);
     const pause = () => new Promise(r => setTimeout(r));
-    progress(0.05); await pause(); await this.audio.prepare(k => progress(0.05 + k * 0.4)); progress(0.5); await pause();
+    const bodyData = loadDelver(); bodyData.catch(() => {}); progress(0.05); await pause(); await this.audio.prepare(k => progress(0.05 + k * 0.4)); progress(0.5); await pause();
     this.world = new World(CLOISTER, this.scene); progress(0.75); await pause();
     this.fx = new FX(this.scene, this.world, this.audio); this.input = new Input(document.getElementById('pad'), this.settings); this.cam = new CameraRig(this);
-    this.player = new Player(this); this.guns = new Guns(this); this.perks = new Perks(this); this.enemies = new Enemies(this); this.props = new Props(this); progress(0.9); await pause();
+    this.player = new Player(this, await bodyData); this.guns = new Guns(this); this.perks = new Perks(this); this.enemies = new Enemies(this); this.props = new Props(this); progress(0.9); await pause();
     this.modes = {}; for (const k in MODES) this.modes[k] = new MODES[k](this); this.mode = this.modes.horde; this.quality = new Quality(this); this.cam.resize(1, 2); this.hud = new HUD(this); this.screens = new Screens(this);
 
     this.applySettings(); new ResizeObserver(() => this.resize()).observe(document.getElementById('app')); window.addEventListener('orientationchange', () => { for (const t of [250, 700]) setTimeout(() => { this.resize(); this.hud.layout(); }, t); }); this.resize();

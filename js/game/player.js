@@ -4,20 +4,17 @@ import * as THREE from '../../lib/three.min.js';
 import { PLAYER } from '../config/feel.js';
 import { DIM, J, JOINTS, bone, gait, ik, startRagdoll, stepRagdoll } from '../engine/rig.js';
 import { characterMaterial, U } from '../engine/shaders.js';
-import { playerParts, buildSword, buildScabbard } from '../engine/models.js';
+import { Delver, WRIST } from '../engine/delver.js';
 import { Spring, clamp, clamp01, damp, lerp, rand, smooth, wrapAngle, TAU } from '../core/math.js';
 
-const S = 1.0, HIP = 0.9, SCARF = 7, TRAIL = 14;
+const S = 1.0, HIP = 0.94, SCARF = 7, TRAIL = 14;
 const L = new Float32Array(JOINTS * 3), pr = [0, 0, 0, 0], pt = { x: 0, z: 0 };
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), mat = new THREE.Matrix4(), e1 = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Player {
-  constructor(G) {
+  constructor(G, body) {
     this.G = G; this.joints = new Float32Array(JOINTS * 3); this.prev = new Float32Array(JOINTS * 3); this.scale = S;
-    this.mat = characterMaterial({ rim: 1.7 }); this.group = new THREE.Group(); G.scene.add(this.group); this.meshes = {};
-    const parts = playerParts(), add = (n, g) => { const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.meshes[n] = m.matrix.elements; m.matrixWorldNeedsUpdate = true; };
-    for (const n of ['pelvis', 'chest', 'head']) add(n, parts[n]); for (const n of ['upperArm', 'foreArm', 'thigh', 'shin', 'foot']) { add(n + 'L', parts[n]); add(n + 'R', parts[n]); }
-    this.sword = buildSword(); this.scab = buildScabbard(); this.sword.frustumCulled = this.scab.frustumCulled = false; this.group.add(this.sword, this.scab);
+    this.group = new THREE.Group(); G.scene.add(this.group); this.body = new Delver(body); this.group.add(this.body.group); this.mat = this.body.mat; this.meshes = this.body.M; this.handQ = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
     this.makeScarf(); this.makeTrail(); this.gunX = new Spring(340, 23); this.gunR = new Spring(300, 20); this.squash = new Spring(190, 17); this.pose = { sprint: 0, reload: 0, swap: 0, melee: 0 }; this.muzzle = new THREE.Vector3(); this.eject = new THREE.Vector3(); this.reset({ x: 0, z: 0, yaw: 0 });
   }
 
@@ -56,16 +53,15 @@ export class Player {
     this.lastHurt = G.time; this.sinceHurt = 0; this.hp -= amount; this.hurtFlash = 1; G.cam.shake(0.5); G.cam.recoil(-1.6, 2.4); G.audio.play('claw', { gain: 0.9, priority: true }); G.audio.play('hurt', { gain: 0.6, priority: true });
     if (from) { const d = Math.hypot(this.x - from.x, this.z - from.z) || 1; this.vx += (this.x - from.x) / d * 2.4; this.vz += (this.z - from.z) / d * 2.4; }
     G.events.emit('hurt', amount, from);
-    if (this.hp <= 0) { this.hp = 0; this.alive = false; const d = from ? Math.hypot(this.x - from.x, this.z - from.z) || 1 : 1; startRagdoll(this, this.vx * 0.6, 0.6, this.vz * 0.6, J.NECK, from ? (this.x - from.x) / d * 3 : 0, 1, from ? (this.z - from.z) / d * 3 : 0); this.sheath(); G.audio.play('death', { priority: true }); G.events.emit('death', from); }
+    if (this.hp <= 0) { this.hp = 0; this.alive = false; this.drop = { vx: this.vx * 0.5 + rand(-0.6, 0.6), vy: 1.2, vz: this.vz * 0.5 + rand(-0.6, 0.6), spin: rand(-5, 5) }; const d = from ? Math.hypot(this.x - from.x, this.z - from.z) || 1 : 1; startRagdoll(this, this.vx * 0.6, 0.6, this.vz * 0.6, J.NECK, from ? (this.x - from.x) / d * 3 : 0, 1, from ? (this.z - from.z) / d * 3 : 0); this.sheath(); G.audio.play('death', { priority: true }); G.events.emit('death', from); }
   }
   sheath() { this.melee = null; this.trailN = 0; }
 
   // --- body -----------------------------------------------------------------
   animate(dt) {
     const { G } = this, c = G.cam, gun = G.guns.model, P = this.joints; G.world.probe(this.x, this.z, pr); const a = this.mat.uniforms.uAmb.value; a.set(damp(a.x, pr[0] + 0.05, 8, dt), damp(a.y, pr[1] + 0.05, 8, dt), damp(a.z, pr[2] + 0.06, 8, dt)); this.mat.uniforms.uFx.value.set(this.hurtFlash * 0.25, 1, pr[3], 0);
-    for (const m of [this.sword, this.scab]) { m.material.uniforms.uAmb.value.copy(a); m.material.uniforms.uFx.value.z = pr[3]; }
     this.group.visible = c.dist > 0.62; U.uLPos.value[2].set(this.x - Math.cos(c.yaw) * 0.3, this.y + 1.0, this.z + Math.sin(c.yaw) * 0.3, 6.5); U.uLCol.value[2].set(0.26, 0.135, 0.05);
-    if (this.alive) this.solve(dt, gun); this.write(); this.scarf(dt); this.trail();
+    if (this.alive) this.solve(dt, gun); else this.dropGun(dt, gun.group); this.write(); this.scarf(dt); this.trail();
   }
 
   solve(dt, gun) {
@@ -100,24 +96,40 @@ export class Player {
     if (sm) { // Sword: the hand sweeps an arc across the body.
       const th = this.swing, r = 0.56, sx = Math.sin(th) * r + 0.05, sf = Math.cos(th) * r + 0.12, sy = L[4] - 0.04 + this.swingY, w = clamp01(sm.t / 0.05); R.lerp(v1.set(this.x + sx * cw - sf * sw, this.y + sy, this.z - sx * sw - sf * cw), w);
     }
+    // Hands turn with what they hold; wrists follow the hands and arms follow the wrists.
+    const qr = this.handQ.R.copy(gun.group.quaternion), ql = this.handQ.L.copy(gun.group.quaternion); if (A.foreRot) ql.multiply(q3.copy(A.foreRot).slerp(q2.identity(), rl.hand));
+    if (sm) { this.blade(); bone(mat.elements, 0, 0, 0, 0, -this.bx, -this.by, -this.bz, P[J.ELR * 3] - R.x, P[J.ELR * 3 + 1] - R.y, P[J.ELR * 3 + 2] - R.z, 0, 1); qr.slerp(q3.setFromRotationMatrix(mat), clamp01(sm.t / 0.05)); }
+    R.add(v1.copy(WRIST.R).applyQuaternion(qr)); F.add(v1.copy(WRIST.L).applyQuaternion(ql));
     P[rh] = R.x; P[rh + 1] = R.y; P[rh + 2] = R.z; P[lh] = F.x; P[lh + 1] = F.y; P[lh + 2] = F.z; const back = 0.35;
     ik(P, J.SHR, J.ELR, J.HAR, DIM.upper, DIM.fore, cw * 0.55 + sw * back, -1, -sw * 0.55 + cw * back); ik(P, J.SHL, J.ELL, J.HAL, DIM.upper, DIM.fore, -cw * 0.55 + sw * back, -0.9, sw * 0.55 + cw * back);
+  }
+
+  // The gun leaves the hand on death: it tumbles, bounces once and lies flat.
+  dropGun(dt, g) {
+    const d = this.drop, f = this.G.world.ground(g.position.x, g.position.z, 0.05, g.position.y, 0.3) + 0.05; d.vy -= 16 * dt; g.position.x += d.vx * dt; g.position.z += d.vz * dt; g.position.y += d.vy * dt; g.rotateX(d.spin * dt);
+    if (g.position.y < f) { g.position.y = f; if (d.vy < -1.5) { d.vy *= -0.3; d.spin *= 0.4; this.G.audio.play('shell', { gain: 0.5 }); } else d.vy = d.spin = 0; d.vx *= 0.5; d.vz *= 0.5; e1.setFromQuaternion(g.quaternion); e1.set(0, e1.y, 1.5); g.quaternion.slerp(q1.setFromEuler(e1), 1 - Math.exp(-18 * dt)); }
   }
 
   startSwing(def) { this.side = -this.side; this.melee = { t: 0, def, hit: false }; this.trailN = 0; this.setSwing(0); }
   setSwing(t) { const u = clamp01(t), k = u < 0.14 ? -0.12 * Math.sin(u / 0.14 * Math.PI) : smooth((u - 0.14) / 0.56), s = this.side; this.swing = s * lerp(1.95, -1.75, clamp(k, -0.2, 1)); this.swingY = lerp(0.3, -0.24, clamp01(k)) * (s > 0 ? 1 : 0.6) + (s > 0 ? 0 : -0.05); }
 
+  // Direction of the blade during a swing.
+  blade() { const sw = Math.sin(this.G.cam.yaw), cw = Math.cos(this.G.cam.yaw), th = this.swing - this.side * 0.45, f = Math.cos(th), r = Math.sin(th); this.bx = r * cw - f * sw; this.by = 0.18 + this.swingY * 0.6; this.bz = -r * sw - f * cw; }
+
   write() {
-    const P = this.joints, M = this.meshes, D = DIM, ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2]; let rx = P[18] - P[9], ry = P[19] - P[10], rz = P[20] - P[11]; const bx = ry * uz - rz * uy, by = rz * ux - rx * uz, bz = rx * uy - ry * ux; rx = P[36] - P[27]; ry = P[37] - P[28]; rz = P[38] - P[29]; const hx = ry * uz - rz * uy, hy = rz * ux - rx * uz, hz = rx * uy - ry * ux, cw = Math.cos(this.G.cam.yaw), sw = Math.sin(this.G.cam.yaw), live = this.alive;
-    bone(M.pelvis, 0, P[0], P[1], P[2], P[0] - ux, P[1] - uy, P[2] - uz, hx, hy, hz, 0, S); bone(M.chest, 0, P[3], P[4], P[5], P[0], P[1], P[2], bx, by, bz, D.spine, S);
-    // The head looks exactly where the camera aims.
-    const pt2 = live ? this.G.cam.pitch * 0.7 : 0; live ? bone(M.head, 0, P[6], P[7], P[8], P[6] - sw * Math.sin(pt2), P[7] - Math.cos(pt2), P[8] - cw * Math.sin(pt2), sw, 0, cw, 0, S) : bone(M.head, 0, P[6], P[7], P[8], P[3], P[4], P[5], bx, by, bz, 0, S);
-    for (const q of ['L', 'R']) { const a = q === 'R' ? 18 : 9, h = q === 'R' ? 36 : 27; bone(M['upperArm' + q], 0, P[a], P[a + 1], P[a + 2], P[a + 3], P[a + 4], P[a + 5], bx, by, bz, D.upper, S); bone(M['foreArm' + q], 0, P[a + 3], P[a + 4], P[a + 5], P[a + 6], P[a + 7], P[a + 8], bx, by, bz, D.fore, S); bone(M['thigh' + q], 0, P[h], P[h + 1], P[h + 2], P[h + 3], P[h + 4], P[h + 5], hx, hy, hz, D.thigh, S); bone(M['shin' + q], 0, P[h + 3], P[h + 4], P[h + 5], P[h + 6], P[h + 7], P[h + 8], hx, hy, hz, D.shin, S); const lift = live ? clamp((P[h + 7] - this.y - DIM.ankle) * 2.4, 0, 0.9) : 0; live ? bone(M['foot' + q], 0, P[h + 6], P[h + 7], P[h + 8], P[h + 6] + hx * lift * 2, P[h + 7] - 1, P[h + 8] + hz * lift * 2, hx, 0, hz, 0, S) : bone(M['foot' + q], 0, P[h + 6], P[h + 7], P[h + 8], P[h + 6] * 2 - P[h + 3], P[h + 7] * 2 - P[h + 4], P[h + 8] * 2 - P[h + 5], hx, hy, hz, 0, S); }
+    const P = this.joints, B = this.body, M = B.M, live = this.alive, cw = Math.cos(this.G.cam.yaw), sw = Math.sin(this.G.cam.yaw);
+    if (live) { // The head looks exactly where the camera aims.
+      const t = this.G.cam.pitch * 0.7, lift = h => clamp((P[h * 3 + 1] - this.y - DIM.ankle) * 2.4, 0, 0.9) * 2; B.pose(P, { headAt: { ux: sw * Math.sin(t), uy: Math.cos(t), uz: cw * Math.sin(t), bx: sw, by: 0, bz: cw }, feet: { L: lift(J.FTL), R: lift(J.FTR) } });
+      const l = J.HAL * 3, r = J.HAR * 3; B.hand('L', this.handQ.L, P[l], P[l + 1], P[l + 2]); B.hand('R', this.handQ.R, P[r], P[r + 1], P[r + 2]);
+    } else { B.pose(P, { limp: true }); B.limpHand('L', P); B.limpHand('R', P); }
+    B.hairStill();
+
     // Scabbard across the back, hilt over the left shoulder.
-    const bl = Math.hypot(bx, by, bz) || 1, X = bx / bl, Y = by / bl, Z = bz / bl; let sx = P[18] - P[9], sy = P[19] - P[10], sz = P[20] - P[11]; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl; const ul = Math.hypot(ux, uy, uz) || 1, dx = ux / ul * 0.8 - sx * 0.6, dy = uy / ul * 0.8 - sy * 0.6, dz = uz / ul * 0.8 - sz * 0.6; const ox = P[3] + X * 0.2 - ux * 0.95 + sx * 0.2, oy = P[4] + Y * 0.2 - uy * 0.95 + sy * 0.2, oz = P[5] + Z * 0.2 - uz * 0.95 + sz * 0.2;
-    bone(this.scab.matrix.elements, 0, ox, oy, oz, ox - dx, oy - dy, oz - dz, X, Y, Z, 0, S);
-    if (this.melee) { const th = this.swing - this.side * 0.45, f = Math.cos(th), r = Math.sin(th), up = 0.18 + this.swingY * 0.6, wx = r * cw - f * sw, wz = -r * sw - f * cw, h = J.HAR * 3; this.bx = wx; this.by = up; this.bz = wz; bone(this.sword.matrix.elements, 0, P[h], P[h + 1], P[h + 2], P[h] - wx, P[h + 1] - up, P[h + 2] - wz, 0, 1, 0, 0, S); } else { const k = 0.77; bone(this.sword.matrix.elements, 0, ox + dx * (k + 0.17), oy + dy * (k + 0.17), oz + dz * (k + 0.17), ox + dx * 2, oy + dy * 2, oz + dz * 2, X, Y, Z, 0, S); }
-    for (const m of this.group.children) m.matrixWorldNeedsUpdate = true;
+    const [X, Y, Z] = B.back, ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], ul = Math.hypot(ux, uy, uz) || 1; let sx = P[18] - P[9], sy = P[19] - P[10], sz = P[20] - P[11]; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+    const dx = ux / ul * 0.8 - sx * 0.6, dy = uy / ul * 0.8 - sy * 0.6, dz = uz / ul * 0.8 - sz * 0.6, d = 0.178, ox = P[3] + X * d - ux * 0.95 + sx * 0.2, oy = P[4] + Y * d - uy * 0.95 + sy * 0.2, oz = P[5] + Z * d - uz * 0.95 + sz * 0.2;
+    bone(M.scab, 0, ox, oy, oz, ox - dx, oy - dy, oz - dz, X, Y, Z, 0, S);
+    if (this.melee) { const h = M.handR; bone(M.sword, 0, h[12], h[13], h[14], h[12] - this.bx, h[13] - this.by, h[14] - this.bz, 0, 1, 0, 0, S); } else { const k = 0.982; bone(M.sword, 0, ox + dx * k, oy + dy * k, oz + dz * k, ox + dx * 2, oy + dy * 2, oz + dz * 2, X, Y, Z, 0, S); }
+    B.flush();
   }
 
   makeScarf() {

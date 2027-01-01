@@ -43,38 +43,10 @@ export function undeadParts(type) {
   };
 }
 
-// --- the Delver -------------------------------------------------------------
-const CLOAK = [0.075, 0.115, 0.135], CLOAK_L = [0.13, 0.19, 0.21], AMBER = [1.0, 0.48, 0.12];
-export function playerParts() {
-  const part = fn => { const s = new Sculpt(3); s.rough = 0.05; fn(s); return s.build(); }, D = DIM;
-  return {
-    pelvis: part(s => {
-      s.box(0, -0.02, 0, 0.29, 0.19, 0.21, LEATHER, { topW: 0.9 }); s.box(0, 0.07, 0, 0.31, 0.055, 0.225, STEEL_D);
-      for (const q of [-1, 1]) { s.box(q * 0.12, -0.24, 0.05, 0.16, 0.42, 0.06, CLOAK, { topW: 0.85, rx: 0.12 * 1, rz: q * 0.1 }); s.box(q * 0.17, -0.03, -0.06, 0.08, 0.12, 0.09, LEATHER); }
-      // Lantern on the hip.
-      s.box(-0.215, -0.1, 0.05, 0.085, 0.13, 0.085, AMBER, { glow: 1 }); s.box(-0.215, -0.025, 0.05, 0.105, 0.03, 0.105, STEEL_D); s.box(-0.215, -0.175, 0.05, 0.105, 0.03, 0.105, STEEL_D);
-      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.box(-0.215 + a * 0.044, -0.1, 0.05 + b * 0.044, 0.013, 0.13, 0.013, STEEL_D);
-    }),
-    chest: part(s => {
-      s.box(0, -0.2, 0, 0.3, 0.42, 0.23, CLOAK_L, { topW: 1.42, topD: 1.05 }); s.box(0, -0.16, -0.12, 0.29, 0.28, 0.06, STEEL, { topW: 1.15 });
-      s.box(0, -0.02, 0.01, 0.42, 0.12, 0.3, CLOAK, { topW: 0.6, topD: 0.72 });                              // mantle
-      s.box(0, -0.25, 0.13, 0.36, 0.4, 0.05, CLOAK, { topW: 1.05, rx: 0.08 });
-      s.box(0.02, -0.17, 0.165, 0.07, 0.52, 0.045, LEATHER, { rz: 0.72 });                                    // strap
-      for (const q of [-1, 1]) { s.box(q * 0.225, -0.035, 0, 0.16, 0.1, 0.22, STEEL, { topW: 0.66, topD: 0.7, rz: -q * 0.24 }); s.box(q * 0.235, -0.085, 0, 0.17, 0.03, 0.23, BRASS, { rz: -q * 0.24 }); }
-    }),
-    head: part(s => {
-      s.box(0, 0.01, 0.01, 0.17, 0.22, 0.19, DARK);
-      s.box(0, 0.03, 0.03, 0.25, 0.24, 0.26, CLOAK_L, { topW: 0.72, topD: 0.7 }); s.box(0, 0.165, 0.07, 0.15, 0.09, 0.17, CLOAK_L, { topW: 0.3, topD: 0.4, skewZ: 0.05 });
-      s.box(0, 0.09, -0.1, 0.21, 0.07, 0.07, CLOAK, { topW: 0.8, rx: -0.2 }); s.box(0, -0.12, 0.03, 0.27, 0.09, 0.27, CLOAK, { topW: 0.85 });
-      for (const q of [-1, 1]) s.box(q * 0.04, 0.01, -0.092, 0.036, 0.016, 0.02, AMBER, { glow: 1 });
-    }),
-    upperArm: part(s => { s.box(0, -D.upper / 2, 0, 0.095, D.upper + 0.03, 0.1, CLOAK_L, { topW: 1.25, topD: 1.2 }); }),
-    foreArm: part(s => { s.box(0, -D.fore * 0.42, 0, 0.075, D.fore * 0.85, 0.08, LEATHER, { topW: 1.3, topD: 1.25 }); s.box(0, -D.fore * 0.45, 0, 0.1, 0.16, 0.105, STEEL, { topW: 1.12 }); s.box(0, -D.fore * 0.97, 0, 0.075, 0.1, 0.07, STEEL_D); }),
-    thigh: part(s => { s.box(0, -D.thigh / 2, 0, 0.125, D.thigh + 0.03, 0.135, CLOAK, { topW: 1.32, topD: 1.3 }); s.box(0, -0.2, -0.05, 0.12, 0.2, 0.07, STEEL_D, { topW: 1.1 }); }),
-    shin: part(s => { s.box(0, -D.shin / 2, 0, 0.1, D.shin, 0.105, LEATHER, { topW: 1.15, topD: 1.15 }); s.box(0, -0.03, -0.05, 0.11, 0.11, 0.06, STEEL, { topW: 0.8 }); s.box(0, -0.25, -0.045, 0.095, 0.26, 0.05, STEEL_D, { topW: 1.1 }); }),
-    foot: part(s => { s.box(0, -0.04, -0.05, 0.105, 0.1, 0.27, LEATHER, { topW: 0.9, topD: 0.62, skewZ: 0.05 }); s.box(0, -0.08, -0.05, 0.115, 0.025, 0.28, DARK); }),
-  };
-}
+const AMBER = [1.0, 0.48, 0.12];
+
+// Left hand under a pump: palm up, fingers forward, wrist out to the left.
+const PALM_UP = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)));
 
 // --- weapons ----------------------------------------------------------------
 const GUNS = {
@@ -92,7 +64,7 @@ const GUNS = {
     s.box(0, 0.035, 0.22, 0.056, 0.11, 0.32, WOOD, { topD: 0.95, rx: -0.12 }); s.box(0, 0.017, 0.385, 0.06, 0.15, 0.03, STEEL_D, { rx: -0.12 }); s.box(0, 0.0, -0.03, 0.012, 0.045, 0.06, STEEL);
     for (const q of [-1, 1]) s.box(q * 0.0385, 0.08, -0.03, 0.004, 0.05, 0.13, [1, 1, 1], { glow: 0.5 });
     m.box(0, 0.042, -0.36, 0.074, 0.06, 0.2, WOOD); for (let i = 0; i < 4; i++) m.box(0, 0.042, -0.29 - i * 0.045, 0.08, 0.064, 0.012, LEATHER);
-    return { muzzle: [0, 0.085, -0.73], fore: [0, 0.015, -0.36], mag: [0, 0.02, -0.08], eject: [0.045, 0.1, -0.04], slide: [0, 0.03, -0.3], hold: 0.3, stock: 0.36 };
+    return { muzzle: [0, 0.085, -0.73], fore: [0, 0.015, -0.36], mag: [0, 0.02, -0.08], eject: [0.045, 0.1, -0.04], slide: [0, 0.03, -0.3], hold: 0.3, stock: 0.36, foreRot: PALM_UP };
   },
   smg(s, m) {
     s.box(0, 0.07, -0.08, 0.062, 0.085, 0.36, BONE); for (let i = 0; i < 6; i++) s.box(0, 0.074, 0.05 - i * 0.052, 0.076, 0.094, 0.018, [0.44, 0.4, 0.3]);
@@ -115,18 +87,6 @@ export function buildGun(id, rarity) {
   g.add(body, mag); g.scale.setScalar(1.3);
   for (const k of ['muzzle', 'fore', 'mag', 'eject', 'slide']) a[k] = new THREE.Vector3(...a[k]);
   return { group: g, body, mag, mat, anchors: a, id };
-}
-
-export function buildSword() {
-  const s = new Sculpt(5), B = [0.5, 0.55, 0.62];
-  s.box(0, 0.5, 0, 0.062, 0.78, 0.016, B, { topW: 0.72 }); s.box(0, 0.95, 0, 0.045, 0.12, 0.016, B, { topW: 0.05 }); s.box(0, 0.46, 0, 0.014, 0.62, 0.021, AMBER, { glow: 0.8 });
-  s.box(0, 0.1, 0, 0.23, 0.036, 0.04, BRASS); s.box(0.12, 0.115, 0, 0.03, 0.06, 0.036, BRASS); s.box(-0.12, 0.115, 0, 0.03, 0.06, 0.036, BRASS);
-  s.box(0, 0.0, 0, 0.034, 0.18, 0.034, LEATHER); s.box(0, -0.105, 0, 0.05, 0.045, 0.05, BRASS);
-  const m = new THREE.Mesh(s.build(), characterMaterial({ rim: 1.4 })); m.matrixAutoUpdate = false; return m;
-}
-export function buildScabbard() {
-  const s = new Sculpt(6); s.box(0, 0.45, 0, 0.085, 0.86, 0.045, LEATHER, { topW: 1.1 }); s.box(0, 0.86, 0, 0.105, 0.06, 0.06, BRASS); s.box(0, 0.05, 0, 0.08, 0.08, 0.055, BRASS, { topW: 1.15 });
-  const m = new THREE.Mesh(s.build(), characterMaterial()); m.matrixAutoUpdate = false; return m;
 }
 
 // --- props --------------------------------------------------------------------

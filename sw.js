@@ -1,9 +1,13 @@
 // Offline support. On install every file below is stored on the device; after
 // that the game never needs the network. FILES and VERSION are written by
 // `node tools/precache.mjs`: run it after changing any file.
-const VERSION = '7f93cc49de';
+const VERSION = 'cec3833730';
 const FILES = [
   './',
+  'assets/delver-colour.webp',
+  'assets/delver-normal.webp',
+  'assets/delver-surface.webp',
+  'assets/delver.bin',
   'css/style.css',
   'fonts/barlow-condensed-500.woff2',
   'fonts/barlow-condensed-600.woff2',
@@ -30,11 +34,13 @@ const FILES = [
   'js/core/quality.js',
   'js/core/save.js',
   'js/core/synth.js',
+  'js/engine/delver.js',
   'js/engine/fx.js',
   'js/engine/models.js',
   'js/engine/rig.js',
   'js/engine/sculpt.js',
   'js/engine/shaders.js',
+  'js/engine/skin.js',
   'js/engine/textures.js',
   'js/engine/world.js',
   'js/game/camera.js',

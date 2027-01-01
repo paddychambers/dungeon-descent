@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dirs = ['css', 'fonts', 'icons', 'js', 'lib'], files = ['index.html', 'manifest.webmanifest'];
+const dirs = ['assets', 'css', 'fonts', 'icons', 'js', 'lib'], files = ['index.html', 'manifest.webmanifest'];
 const walk = d => { for (const f of readdirSync(join(root, d))) { const p = join(d, f); if (statSync(join(root, p)).isDirectory()) walk(p); else if (!/\.(txt|svg)$/.test(f)) files.push(p); } };
 dirs.forEach(walk); files.sort();
 const hash = createHash('sha256'); let bytes = 0;
