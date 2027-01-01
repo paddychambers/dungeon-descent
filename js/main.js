@@ -17,13 +17,14 @@ if (new URLSearchParams(location.search).has('debug')) window.G = G;
 
 // Offline support. The worker stores every file on the first visit.
 (async () => {
-  const tell = s => { G.offline = s; if (G.screens) G.screens.showOffline(s); else setTimeout(() => tell(s), 200); };
+  // Messages can arrive before the menu exists; only the newest one is ever shown.
+  const show = () => { if (G.screens) G.screens.showOffline(G.offline); else setTimeout(show, 200); }, tell = s => { G.offline = s; show(); };
   if (!('serviceWorker' in navigator)) { tell('none'); return; }
   try {
     const had = !!navigator.serviceWorker.controller; let wanted = false, last = 0;
     const reg = await navigator.serviceWorker.register('sw.js'); navigator.storage?.persist?.().catch(() => {});
     const waiting = w => { tell('update'); G.applyUpdate = () => { wanted = true; w.postMessage('activate'); }; };
-    const track = w => w.addEventListener('statechange', () => {
+    const track = w => w?.addEventListener('statechange', () => {
       if (w.state === 'installed' && navigator.serviceWorker.controller) waiting(w);
       else if (w.state === 'activated' && !wanted) tell('ready');
       else if (w.state === 'redundant' && !reg.active) tell('none');
@@ -33,7 +34,7 @@ if (new URLSearchParams(location.search).has('debug')) window.G = G;
     // The page only reloads when the player asked for the update.
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (wanted) { wanted = false; location.reload(); } });
     // Home Screen apps resume without reloading, so look for updates then too.
-    const look = () => { if (navigator.onLine === false || Date.now() - last < 6e5) return; last = Date.now(); reg.update().catch(() => {}); };
+    const look = () => { if (navigator.onLine === false || Date.now() - last < 6e5) return; last = Date.now(); reg.update().then(() => { if (reg.waiting && navigator.serviceWorker.controller) waiting(reg.waiting); }).catch(() => {}); };
     if (reg.active) look(); else last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
   } catch { tell(navigator.serviceWorker.controller ? 'ready' : 'none'); }
 })();
