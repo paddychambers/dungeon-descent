@@ -27,10 +27,9 @@ export class Screens {
     this.open(`<h1>Dungeon <br>Descent</h1><p class="sub">The dead have found the cloister. Hold it for as long as you can.</p>
       <div class="menu">${b.score ? `<p class="goal">Your best: <b>${fmt(b.score)}</b>, round <b>${b.round}</b></p>` : ''}
       <button class="go" data-do="play">${b.score ? 'Play Horde' : 'Enter the cloister'}</button><div class="pair"><button data-do="scores">High scores</button><button data-do="settings">Settings</button></div>
-      <button data-do="how">How to play</button><p class="note" id="offline"></p></div>`); this.showOffline();
+      <button data-do="how">How to play</button><p class="note" id="offline"></p></div>`); this.showOffline(); G.settleUpdate?.();
   }
-  showOffline(state) { if (state) this.offline = state; const n = document.getElementById('offline'); if (!n) return; const m = { wait: ['Saving the game for offline play…', ''], ready: [`Ready to play offline · v${VERSION}`, 'ok'], none: [`Offline play is not available here · v${VERSION}`, ''], update: ['', ''] }[this.offline]; n.className = 'note ' + m[1]; n.textContent = m[0]; if (this.offline === 'update') n.innerHTML = '<button class="quiet" data-do="update">A new version is ready. Tap to update</button>'; }
-  update() { this.G.applyUpdate?.(); }
+  showOffline(state) { if (state) this.offline = state; const n = document.getElementById('offline'); if (!n) return; const m = { wait: ['Saving the game for offline play…', ''], ready: [`Ready to play offline · v${VERSION}`, 'ok'], none: [`Offline play is not available here · v${VERSION}`, ''], getting: ['Getting the new version…', ''], update: ['Switching to the new version…', ''] }[this.offline]; n.className = 'note ' + m[1]; n.textContent = m[0]; }
   play() { this.G.start('horde'); }
 
   // --- pause ------------------------------------------------------------------

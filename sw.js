@@ -1,7 +1,7 @@
 // Offline support. On install every file below is stored on the device; after
 // that the game never needs the network. FILES and VERSION are written by
 // `node tools/precache.mjs`: run it after changing any file.
-const VERSION = '5a38185032';
+const VERSION = '4c4f67a9c0';
 const FILES = [
   './',
   'assets/delver-colour.webp',
@@ -34,6 +34,7 @@ const FILES = [
   'js/core/quality.js',
   'js/core/save.js',
   'js/core/synth.js',
+  'js/core/updates.js',
   'js/engine/delver.js',
   'js/engine/drape.js',
   'js/engine/fx.js',
@@ -63,18 +64,31 @@ const FILES = [
 
 const CACHE = 'dungeon-descent-' + VERSION;
 
+// Every version that has run leaves this mark in its own cache. Versions before
+// 0.2.1 didn't: their pages wait for a tap that is easy to miss, and refreshing
+// never helps, so those are switched and reloaded from here. Later ones switch
+// themselves (js/core/updates.js).
+const MARK = 'switches-itself';
+const old = async () => (await caches.keys()).filter(k => k.startsWith('dungeon-descent-') && k !== CACHE);
+const needsPush = async () => { const before = await old(); for (const k of before) if (await (await caches.open(k)).match(MARK)) return false; return before.length > 0; };
+
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    // 'reload' skips the browser's own cache so an update is never half old.
-    await Promise.all(FILES.map(async f => { const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(f, r); }));
+    // 'reload' skips the browser's own cache, and ?v skips the web host's, so an update is never half old.
+    await Promise.all(FILES.map(async f => { const r = await fetch(new Request(f + '?v=' + VERSION, { cache: 'reload' })); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(f, new Response(await r.blob(), { headers: { 'content-type': r.headers.get('content-type') } })); }));
+    if (await needsPush()) self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('dungeon-descent-') && k !== CACHE) await caches.delete(k);
+    const push = await needsPush();
+    await (await caches.open(CACHE)).put(MARK, new Response(''));
+    for (const k of await old()) await caches.delete(k);
     await self.clients.claim();
+    // Not awaited: a page can't load until this worker has finished activating.
+    if (push) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
   })());
 });
 

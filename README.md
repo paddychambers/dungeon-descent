@@ -3,7 +3,7 @@
 A 3D action game for iPhone Safari that also plays offline. Plain HTML, CSS and
 JavaScript with Three.js. No build step, no external requests, about 4 MB.
 
-This is version 0.2.0: **Horde mode with simple graphics**, and a realistic player.
+This is version 0.2.1: **Horde mode with simple graphics**, and a realistic player.
 
 ## Put it on an iPhone
 
@@ -44,7 +44,9 @@ node tools/precache.mjs
 ```
 
 This lists every file for offline play and stamps a new version. Without it,
-phones keep the old game. Players see "A new version is ready" on the menu.
+phones keep the old game. Also raise the number in `js/config/version.js`, which
+the menu shows. Phones that are online switch to the new version by themselves,
+while loading or at the main menu, never during a run (`js/core/updates.js`).
 
 ## Where things are
 
@@ -87,7 +89,8 @@ node tests/touch.test.js         # real multi-touch; add "wide" for sideways
 node tests/rotate.test.js        # turning the phone mid-fight
 node tests/body.test.js          # no sliding feet, sudden jumps or clipping cloth
 node tests/offline.test.js       # installs, stops the server, then plays
-node tests/update.test.js        # a new version reaches an installed copy; add "slow"
+node tests/update.test.js        # a new version reaches an installed copy by itself; add "slow",
+                                 # or "from a3f80f1" to start at an old published version
 node tests/soak.test.js 0.7 900  # a bot plays 900 seconds; add "god" to go deep
 ```
 
