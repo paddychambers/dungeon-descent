@@ -1,7 +1,7 @@
 // Offline support. On install every file below is stored on the device; after
 // that the game never needs the network. FILES and VERSION are written by
 // `node tools/precache.mjs`: run it after changing any file.
-const VERSION = '5718098db9';
+const VERSION = '58bdca86ca';
 const FILES = [
   './',
   'assets/delver-colour.webp',

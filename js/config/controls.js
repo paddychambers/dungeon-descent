@@ -16,6 +16,11 @@ export const placed = (b, settings, wide) => ({ ...b, ...(wide ? b.wide : null),
 
 export const STICK = { radius: 54, dead: 0.1, zone: 0.46 };
 
+// Two quick taps anywhere off the buttons swing the sword: `hold` is the longest a
+// tap may last, `gap` the longest pause between two, in milliseconds; `drift` is
+// how far a tap may slide and `near` how far apart the two may land, in pixels.
+export const TAP = { hold: 220, gap: 280, drift: 16, near: 80 };
+
 export const KEYS = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',

@@ -3,7 +3,7 @@
 // hit testing, so any number of fingers work together and every action starts on
 // touchstart, not on the delayed click event.
 
-import { BUTTONS, placed, STICK, KEYS } from '../config/controls.js';
+import { BUTTONS, placed, STICK, KEYS, TAP } from '../config/controls.js';
 import { LOOK } from '../config/feel.js';
 import { clamp, invLerp, lerp } from './math.js';
 
@@ -26,6 +26,7 @@ export class Input {
     this.stick = { active: false, x: 0, y: 0, kx: 0, ky: 0 };
     this.held = new Set();
     this.safe = { t: 0, r: 0, b: 0, l: 0 };
+    this.lastTap = null;                   // a tap waiting for its second half
     this.onPress = null;
     this.bind();
   }
@@ -49,9 +50,9 @@ export class Input {
 
   bind() {
     const pad = this.pad, opt = { passive: false };
-    pad.addEventListener('touchstart', e => { e.preventDefault(); this.device = 'touch'; for (const t of e.changedTouches) this.down(t); }, opt);
+    pad.addEventListener('touchstart', e => { e.preventDefault(); this.device = 'touch'; for (const t of e.changedTouches) this.down(t, e.timeStamp); }, opt);
     pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) this.moveTouch(t, e.timeStamp); }, opt);
-    const end = e => { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) this.up(t); };
+    const end = e => { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) this.up(t, e.type === 'touchend' ? e.timeStamp : 0); };
     pad.addEventListener('touchend', end, opt);
     pad.addEventListener('touchcancel', end, opt);
 
@@ -103,11 +104,11 @@ export class Input {
   press(id) { this.queue.add(id); this.onPress?.(id); }
   pressed(id) { return this.queue.delete(id); }
 
-  down(t) {
+  down(t, stamp) {
     if (!this.enabled) return;
     const x = t.clientX, y = t.clientY;
     const btn = this.hit(x, y);
-    const rec = { role: 'aim', btn: null, x, y, sx: x, sy: y, time: performance.now(), drag: false };
+    const rec = { role: 'aim', btn: null, x, y, sx: x, sy: y, time: performance.now(), drag: false, born: stamp, far: 0 };
     if (btn) {
       rec.role = 'button'; rec.btn = btn;
       this.held.add(btn);
@@ -116,6 +117,13 @@ export class Input {
       rec.role = 'stick';
       Object.assign(this.stick, { active: true, x, y, kx: x, ky: y });
     }
+    // The second tap counts as it lands, so the sword answers at once. The finger
+    // can stay down and go on steering.
+    const tap = this.lastTap;
+    if (!btn && tap && this.settings.doubleTap) {
+      this.lastTap = null;
+      if (stamp - tap.t < TAP.gap && Math.hypot(x - tap.x, y - tap.y) < TAP.near) { rec.used = true; this.press('melee'); }
+    }
     this.touches.set(t.identifier, rec);
   }
 
@@ -123,6 +131,7 @@ export class Input {
     const rec = this.touches.get(t.identifier);
     if (!rec) return;
     const x = t.clientX, y = t.clientY;
+    rec.far = Math.max(rec.far, Math.hypot(x - rec.sx, y - rec.sy));
     if (rec.role === 'stick') {
       const s = this.stick, R = STICK.radius;
       let dx = x - s.x, dy = y - s.y;
@@ -151,12 +160,13 @@ export class Input {
     rec.x = x; rec.y = y; rec.time = stamp;
   }
 
-  up(t) {
+  up(t, stamp) {
     const rec = this.touches.get(t.identifier);
     if (!rec) return;
     this.touches.delete(t.identifier);
     if (rec.role === 'stick') { this.stick.active = false; this.move.x = this.move.y = 0; }
     if (rec.btn) this.held.delete(rec.btn);
+    else if (stamp && !rec.used && stamp - rec.born < TAP.hold && rec.far < TAP.drift) this.lastTap = { t: stamp, x: rec.sx, y: rec.sy };
   }
 
   // Called once per frame before the game reads the state.
@@ -175,7 +185,7 @@ export class Input {
 
   clear() {
     this.touches.clear(); this.keys.clear(); this.held.clear(); this.queue.clear();
-    this.stick.active = false; this.mouseFire = false; this.fire = false;
+    this.stick.active = false; this.mouseFire = false; this.fire = false; this.lastTap = null;
     this.move.x = this.move.y = 0; this.lookX = this.lookY = 0;
   }
 

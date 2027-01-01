@@ -8,7 +8,7 @@ export const TOP = 20;
 const defaults = () => ({
   version: SAVE_VERSION,
   settings: {
-    sensitivity: 1, assist: 'medium', manualFire: false, invertY: false,
+    sensitivity: 1, assist: 'medium', manualFire: false, doubleTap: true, invertY: false,
     volume: 0.9, muted: false, playInSilentMode: true,
     quality: 'medium', autoQuality: true, shake: 1, shakeOn: true, damageNumbers: true, showFps: false,
     layout: {},              // per-button overrides from the layout editor
@@ -18,7 +18,7 @@ const defaults = () => ({
   best: { horde: { score: 0, round: 0, combo: 0 } },
   stats: { runs: 0, kills: 0, headshots: 0, time: 0, shots: 0, hits: 0 },
   discovered: { perks: [] },
-  seen: { tutorial: false },
+  seen: { tutorial: false, sword: false, gold: false },
 });
 
 const MIGRATIONS = {

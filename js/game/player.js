@@ -32,8 +32,8 @@ export class Player {
     if (this.sinceHurt > P.regenDelay && this.hp < P.health) this.hp = Math.min(P.health, this.hp + P.regenRate * dt);
 
     let mx = I.move.x, my = I.move.y; const m = Math.min(1, Math.hypot(mx, my)), sin = Math.sin(c.yaw), cos = Math.cos(c.yaw), guns = G.guns;
-    this.sprinting = m > P.sprintAt && my > 0.55 && !guns.firing && !this.melee && !guns.reloading;
-    let sp = (this.sprinting ? P.sprint : P.walk) * this.speedMult * (my < -0.3 ? P.backpedal : 1) * (guns.firing ? P.firingSlow : 1); const k = this.grounded ? (m > 0.02 ? P.accel : P.stop) : P.airAccel;
+    const fast = m > P.sprintAt && my > 0.55 && !guns.firing && !guns.reloading; this.sprinting = fast && !this.melee;   // a swing doesn't slow a sprint
+    let sp = (fast ? P.sprint : P.walk) * this.speedMult * (my < -0.3 ? P.backpedal : 1) * (guns.firing ? P.firingSlow : 1); const k = this.grounded ? (m > 0.02 ? P.accel : P.stop) : P.airAccel;
     this.vx = damp(this.vx, (mx * cos - my * sin) * sp, k, dt); this.vz = damp(this.vz, (-mx * sin - my * cos) * sp, k, dt); this.strafe = mx;
 
     // Jump with a little forgiveness on both sides of the ledge.

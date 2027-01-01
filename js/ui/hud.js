@@ -30,12 +30,14 @@ export class HUD {
     E.on('combo', n => { if (n >= 3) { this.G.audio.play('chime', { ui: true, gain: 0.3, rate: 0.75 * 2 ** (Math.min(n, 22) / 12), vary: 0 }); } });
     E.on('round', (r, relic) => { this.banner(String(r), relic ? `A relic urn hums somewhere in the ${relic.region === 'nave' ? 'cloister' : 'crypt'}` : '', false); });
     E.on('roundClear', (r, clean) => this.banner(`Round ${r} survived`, r <= 2 && this.G.guns.slots.length < 2 ? 'Spend your points. A shotgun hangs beside the crypt gate' : clean ? 'Untouched bonus' : 'Catch your breath', true));
-    E.on('perk', p => this.perk(p)); E.on('gate', () => this.toast('The crypt lies open'));
+    E.on('perk', p => this.perk(p)); E.on('swing', () => this.learn('sword')); E.on('gate', () => this.toast('The crypt lies open'));
     E.on('dry', () => this.toast('Out of ammo. Buy more or use your blade')); E.on('cantAfford', () => this.anim('prompt', [{ transform: 'translateX(calc(-50% - 7px))' }, { transform: 'translateX(calc(-50% + 7px))' }, { transform: 'translateX(-50%)' }], { duration: 90, iterations: 2 }));
     E.on('best', () => { this.toast('New best score!', 'var(--witch)'); this.G.audio.play('best', { ui: true, gain: 0.5, vary: 0 }); });
   }
 
   banner(big, small, calm) { if (this.anims['perk-card']?.playState === 'running') return; const b = this.el.banner; b.classList.toggle('calm', calm); b.children[0].textContent = big; b.children[1].textContent = small; this.anim('banner', [{ opacity: 0, transform: 'scale(1.7)' }, { opacity: 1, transform: 'scale(1)', offset: 0.09, easing: 'linear' }, { opacity: 1, transform: 'scale(.97)', offset: 0.78 }, { opacity: 0, transform: 'scale(.9) translateY(-34px)' }], { duration: calm ? 2600 : small ? 3300 : 2300, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+  // One-time tips: shown until the player has done the thing once.
+  learn(k) { const s = this.G.save.seen; if (!s[k]) { s[k] = true; this.G.persist(); } }
   toast(text, color = 'var(--relic)') { const t = this.el.toast; t.textContent = text; t.style.color = color; this.anim('toast', [{ opacity: 0, transform: 'translate(-50%, 8px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.08 }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.85 }, { opacity: 0, transform: 'translate(-50%, -6px)' }], { duration: 3000 }); }
   perk(p) { const c = this.el['perk-card']; c.style.color = p.color; c.querySelector('.icon').innerHTML = PERK_ICONS[p.id]; c.querySelector('.name').textContent = p.name; c.querySelector('.desc').textContent = p.desc; this.anims.banner?.cancel(); this.anim('perk-card', [{ opacity: 0, transform: 'translate(-50%, 24px) scale(.9)' }, { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.05 }, { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.92 }, { opacity: 0, transform: 'translate(-50%, -16px) scale(.98)' }], { duration: 5200, easing: 'ease-out' }); this.G.audio.play('relic', { ui: true, gain: 0.8, vary: 0 }); const d = document.createElement('div'); d.style.color = p.color; d.innerHTML = PERK_ICONS[p.id]; this.el.perks.append(d); d.animate([{ transform: 'scale(2.4)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' }); }
 
@@ -74,6 +76,8 @@ export class HUD {
 
     // Hurt vignette with a heartbeat at low health.
     const low = p.alive ? clamp01((0.45 - hp) / 0.35) : 1; this.low = damp(this.low, low, 5, dt); this.beat = (this.beat || 0) - dt; if (p.alive && this.low > 0.25 && this.beat < 0) { this.beat = 0.95 - this.low * 0.32; G.audio.play('heart', { ui: true, gain: 0.35 + this.low * 0.5, vary: 0 }); this.thud = 1; } this.thud = damp(this.thud || 0, 0, 5, dt); this.set('hv', Math.round(Math.min(1, this.low * (0.62 + 0.3 * this.thud) + p.hurtFlash * 0.75) * 40), v => { el.hurt.style.opacity = v / 40; }); G.audio.setMuffle(p.alive ? this.low * 0.55 : 0.8);
+
+    if (!G.save.seen.sword && I.device === 'touch' && G.settings.doubleTap && G.save.seen.tutorial && p.alive && (this.tipAt || 0) < performance.now() && G.enemies.list.some(e => e.alive && e.near < 4)) { this.tipAt = performance.now() + 15e3; this.toast('Double tap to swing your sword', 'var(--bone)'); }
 
     // First-run hints fade once each thumb has done its job.
     if (!G.save.seen.tutorial && I.device === 'touch') { this.moved += p.speed * dt; this.turned += Math.abs(wrapAngle(yaw - (this.py || yaw))); this.py = yaw; const a1 = this.moved < 5, a2 = this.turned < 1.4; this.set('h1', a1 && m.time > 0.5, v => el['hint-move'].classList.toggle('show', v)); this.set('h2', a2 && m.time > 0.5, v => el['hint-aim'].classList.toggle('show', v)); if (!a1 && !a2) { G.save.seen.tutorial = true; G.persist(); } }

@@ -22,7 +22,7 @@ export class Guns {
   reset() {
     for (const m of this.models.values()) m.group.visible = false;
     this.slots = START_LOADOUT.guns.map(id => this.make(id, 'common')); this.meleeDef = MELEE[START_LOADOUT.melee]; this.cur = 0;
-    Object.assign(this, { cool: 0, reloading: null, swapT: 0, swapDown: false, swapTo: -1, bloom: 0, firing: false, linger: 0, meleeCool: 0, pumpT: 0, dryT: 0, trigger: false, lookSpeed: 0, sinceShot: 9 });
+    Object.assign(this, { cool: 0, reloading: null, swapT: 0, swapDown: false, swapTo: -1, bloom: 0, firing: false, linger: 0, meleeCool: 0, meleeWant: 0, pumpT: 0, dryT: 0, trigger: false, lookSpeed: 0, sinceShot: 9 });
     this.equip(0);
   }
 
@@ -71,7 +71,7 @@ export class Guns {
   update(dt) {
     const { G } = this, I = G.input, p = G.player, s = this.slot, def = s.def; this.cool -= dt; this.meleeCool -= dt; this.dryT -= dt; this.sinceShot += dt; this.pumpT = Math.max(0, this.pumpT - dt / 0.3); this.bloom = damp(this.bloom, 0, def.bloomRecover, dt); const g = this.model.mat.uniforms; G.world.probe(p.x, p.z, LP); g.uAmb.value.set(LP[0] + 0.05, LP[1] + 0.05, LP[2] + 0.05); g.uFx.value.z = LP[3];
     if (!p.alive) { this.firing = false; return; }
-    if (I.pressed('melee')) this.startMelee(); this.updateMelee(dt);
+    this.meleeWant -= dt; if (I.pressed('melee')) this.meleeWant = 0.25; if (this.meleeWant > 0 && this.startMelee()) this.meleeWant = 0; this.updateMelee(dt);
     if (I.pressed('swap')) this.swap(); if (I.pressed('reload')) this.reload();
 
     // Swap: old gun down, new gun up.
@@ -160,8 +160,9 @@ export class Guns {
 
   // --- melee --------------------------------------------------------------------
   startMelee() {
-    const p = this.G.player, M = this.meleeDef; if (p.melee || this.meleeCool > 0 || !p.alive || this.swapT > 0) return; this.cancelReload(); p.startSwing(M); this.meleeCool = M.cooldown; this.G.audio.play('swing', { gain: 0.8 }); const c = this.G.cam, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); let best = null, bd = M.lungeRange;
+    const p = this.G.player, M = this.meleeDef; if (p.melee || this.meleeCool > 0 || !p.alive || this.swapT > 0) return false; this.cancelReload(); p.startSwing(M); this.meleeCool = M.cooldown; this.G.audio.play('swing', { gain: 0.8 }); const c = this.G.cam, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); let best = null, bd = M.lungeRange;
     this.G.enemies.around(p.x, p.z, M.lungeRange, (e, d) => { const f = ((e.x - p.x) * fx + (e.z - p.z) * fz) / (d || 1); if (f > 0.55 && d < bd) { bd = d; best = e; } }); if (best && bd > 1.1) { const k = M.lunge * clamp01((bd - 0.9) / 1.6) / bd; p.vx += (best.x - p.x) * k; p.vz += (best.z - p.z) * k; }
+    this.G.events.emit('swing'); return true;
   }
   updateMelee(dt) {
     const p = this.G.player, m = p.melee; if (!m) return; const M = m.def, { G } = this; m.t += dt; p.setSwing(m.t / M.swingTime);
