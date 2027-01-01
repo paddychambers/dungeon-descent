@@ -126,6 +126,7 @@ export const RECIPES = {
   zap: () => norm(highpass(each(0.34, t => { const g = Math.random() < 0.5 * Math.exp(-t * 6) + 0.06 ? 1 : 0.12; return (Math.sign(Math.sin(PI2 * (120 + 900 * Math.random()) * t)) * 0.6 + nz()) * g * Math.exp(-t * 9); }), 700)),
 
   coin: () => norm(mix([ping(0.3, 1318, 14), 0.8], [ping(0.42, 1976, 11), 0.8, 0.07], [ping(0.2, 3951, 24), 0.24, 0.07], [click(2600, 5, 150), 0.6]), 0.7),
+  anvil: () => norm(mix([ping(1.1, 1870, 5.5), 0.7], [ping(0.8, 2790, 8), 0.45], [ping(0.5, 4410, 12), 0.25], [click(900, 3, 60), 1.4], [drop(0.12, 240, 80, 40, 30), 0.9])),
   deny: () => norm(lowpass(each(0.26, t => (Math.sign(Math.sin(PI2 * (t < 0.12 ? 150 : 112) * t)) * 0.7) * Math.exp(-((t % 0.12) * 14))), 1100), 0.6),
   tap: () => norm(mix([click(1500, 5, 170), 1], [ping(0.06, 760, 60), 0.6]), 0.5),
   gate: () => { let g = 0; return norm(mix([lowpass(each(2.4, t => { if (Math.random() < 0.004) g = 1; g *= 0.996; return nz() * (0.35 + g) * Math.min(1, t * 8) * Math.min(1, (2.4 - t) * 5); }), 520), 2.2],

@@ -7,7 +7,9 @@ const { serve, open, check, finish } = require('./lib');
   const out = await page.evaluate(async ([skill, secs, opt]) => {
     G.manual = true; G.renderer.render = () => {}; G.save.seen.tutorial = true; if (opt === 'god') G.godMode = true; G.start('horde'); const I = G.input, P = G.player, c = G.cam, log = []; let r = 0, t = 0, ms = 0, n = 0, worst = 0, wp = 0, err = 0, et = 0, maxA = 0, buys = [];
     const loop = [[5,5],[5,18],[12,24],[18,24],[24,18],[24,6],[18,4],[11,4]]; G.events.on('perk', q => buys.push('r'+G.mode.round+':'+q.id)); let bad = 0; const t0 = performance.now();
-    while (t < secs && G.state === 'play' && performance.now() - t0 < 42000) {
+    const shop = () => { const S = G.shop; for (;;) { const o = [S.swordOffer(), ...S.powerOffers(), ...S.relicOffers()].filter(q => q.price !== null && q.price <= S.gold); if (!o.length) break; const q = o[Math.random() * o.length | 0]; if (!S.buy(q.id)) { bad++; break; } buys.push('r' + G.mode.round + ':' + q.id + q.level); } if (S.gold < 0) bad++; G.closeShop(); };
+    while (t < secs && (G.state === 'play' || G.state === 'shop') && performance.now() - t0 < 42000) {
+      if (G.state === 'shop') shop();
       const dt = 1/60; t += dt; I.poll = () => { I.fire = false; };
       let b = null, bd = 99, crowd = 0; for (const e of G.enemies.list) if (e.alive && e.state !== 'rise') { if (e.near < 4) crowd++; if (e.near < bd && G.world.sees(P.x, 1.5, P.z, e.x, 1.2, e.z)) { bd = e.near; b = e; } }
       // aim like a thumb: smooth pursuit with a drifting error
@@ -24,7 +26,7 @@ const { serve, open, check, finish } = require('./lib');
       if (![P.x,P.y,P.z,P.hp,c.yaw,c.pitch].every(Number.isFinite)) { bad++; break; } if (n % 600 === 0) await new Promise(r => setTimeout(r));
       if (P.x < 1.5 || P.x > 52.5 || P.z < 1.5 || P.z > 28.5) bad++;
     }
-    const e = G.mode.result(); return { t: Math.round(t), state: G.state, score: e.score, round: e.round, kills: e.kills, hs: e.headshots, combo: e.combo, acc: +(e.hits/e.shots).toFixed(2), cause: e.cause, perks: e.perks.length, guns: e.loadout.map(x=>x.id+'/'+x.rarity), avgMs: +(ms/n).toFixed(2), worst: +worst.toFixed(1), maxA, bad, pool: G.enemies.pool.length + G.enemies.list.length, log: log.map(l=>l.join('/')).join(' '), buys: buys.join(' ') };
+    const e = G.mode.result(); return { t: Math.round(t), state: G.state, score: e.score, round: e.round, kills: e.kills, hs: e.headshots, combo: e.combo, acc: +(e.hits/e.shots).toFixed(2), cause: e.cause, perks: e.perks.length, guns: e.loadout.map(x=>x.id+'/'+x.rarity), avgMs: +(ms/n).toFixed(2), worst: +worst.toFixed(1), maxA, bad, pool: G.enemies.pool.length + G.enemies.list.length, gold: G.shop.earned, sword: G.shop.sword, log: log.map(l=>l.join('/')).join(' '), buys: buys.join(' ') };
   }, [+skill, +secs, opt]);
   console.log(JSON.stringify(out)); check('stayed inside the map with sane numbers', out.bad === 0, out.bad); check('never over 40 active undead', out.maxA <= 40, out.maxA); check('no leaked undead', out.pool <= 80, out.pool); check('got past the opening rounds', out.round >= 3, out.round); check('average logic under 2 ms a frame', out.avgMs < 2, out.avgMs);
   finish(t.errors); await t.browser.close(); await s.stop();

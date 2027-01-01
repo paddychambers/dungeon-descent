@@ -1,7 +1,7 @@
 // Offline support. On install every file below is stored on the device; after
 // that the game never needs the network. FILES and VERSION are written by
 // `node tools/precache.mjs`: run it after changing any file.
-const VERSION = '58bdca86ca';
+const VERSION = '660a41b194';
 const FILES = [
   './',
   'assets/delver-colour.webp',
@@ -24,6 +24,7 @@ const FILES = [
   'js/config/feel.js',
   'js/config/maps/cloister.js',
   'js/config/perks.js',
+  'js/config/shop.js',
   'js/config/version.js',
   'js/config/waves.js',
   'js/config/weapons.js',
@@ -45,13 +46,16 @@ const FILES = [
   'js/engine/skin.js',
   'js/engine/textures.js',
   'js/engine/world.js',
+  'js/game/blade.js',
   'js/game/camera.js',
+  'js/game/coins.js',
   'js/game/enemies.js',
   'js/game/game.js',
   'js/game/gunplay.js',
   'js/game/perks.js',
   'js/game/player.js',
   'js/game/props.js',
+  'js/game/shop.js',
   'js/main.js',
   'js/modes/horde.js',
   'js/modes/index.js',

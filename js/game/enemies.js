@@ -68,7 +68,7 @@ export class Enemies {
       hp: st.hp * t.hpMult, maxHp: st.hp * t.hpMult, dmg: st.damage || 1, speed: Math.min(t.speedMax, lerp(t.speed[0], t.speed[1], Math.random()) + t.speedPerRound * (st.round - 1)),
       phase: seed, stride: t.body.stride, mvX: 0, mvF: 1, animSpeed: 0, state: sp.kind === 'window' ? 'vault' : 'rise', t: 0, sp, wind: 0, strike: 0, stag: 0, arms: 0, rise: sp.kind === 'window' ? 1 : 0, twist: 0,
       flX: 0, flZ: 0, flVX: 0, flVZ: 0, hdX: 0, hdZ: 0, hdVX: 0, hdVZ: 0, flash: 0, glow: 1, fade: 0, headless: false, stagAcc: 0, stagLock: 0, pathT: Math.random() * 0.15, tx: sp.x, tz: sp.z, direct: false,
-      stuck: 0, sx: sp.x, sz: sp.z, voice: rand(0.5, 5), stepT: 0, lastShot: -1, hitDone: false, dead: 0, acc: 0, weave: rand(TAU), near: 99, lod: 0,
+      stuck: 0, sx: sp.x, sz: sp.z, voice: rand(0.5, 5), stepT: 0, lastShot: -1, hitDone: false, burn: 0, burnT: 0, dead: 0, acc: 0, weave: rand(TAU), near: 99, lod: 0,
     });
     e.tint[0] = t.color[0] * v; e.tint[1] = t.color[1] * v * rand(0.94, 1.06); e.tint[2] = t.color[2] * v;
     const p = this.G.player; e.yaw = sp.kind === 'window' ? sp.yaw + Math.PI : Math.atan2(-(p.x - sp.x), -(p.z - sp.z));
@@ -218,7 +218,7 @@ export class Enemies {
   // i: { x,y,z, dx,dy,dz, head, joint, knock, stagger, kind, weapon, quiet }
   damage(e, amount, i) {
     if (!e.alive) return false; const { G } = this;
-    e.hp -= amount; e.flash = Math.max(e.flash, i.head ? 0.85 : 0.5);
+    e.hp -= amount; e.flash = Math.max(e.flash, i.soft ? 0.12 : i.head ? 0.85 : 0.5);
     const k = i.knock / e.type.mass, dead = e.hp <= 0;
     e.kx += i.dx * k * 0.55; e.kz += i.dz * k * 0.55; const f = Math.min(3.4, 0.9 + k * 0.55); e.flVX += i.dx * f; e.flVZ += i.dz * f; e.twist = (e.twist || 0) * 0.5 + rand(-0.2, 0.2);
     if (i.head) { e.hdVX += i.dx * 5; e.hdVZ += i.dz * 5; }

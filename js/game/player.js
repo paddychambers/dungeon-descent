@@ -20,7 +20,7 @@ export class Player {
   }
 
   reset(s) {
-    Object.assign(this, { x: s.x, y: 0, z: s.z, vx: 0, vy: 0, vz: 0, px: 0, pz: 0, hp: PLAYER.health, alive: true, dead: 0, grounded: true, coyote: 0, buffer: 0, sprinting: false, strafe: 0, lastHurt: -99, sinceHurt: 99, phase: 0, speed: 0, mvX: 0, mvF: 1, hip: 0, speedMult: 1, acc: 0, melee: null, side: 1, hurtFlash: 0, air: 0, bodyYaw: s.yaw });
+    Object.assign(this, { x: s.x, y: 0, z: s.z, vx: 0, vy: 0, vz: 0, px: 0, pz: 0, hp: PLAYER.health, maxHp: PLAYER.health, alive: true, dead: 0, grounded: true, coyote: 0, buffer: 0, sprinting: false, strafe: 0, lastHurt: -99, sinceHurt: 99, phase: 0, speed: 0, mvX: 0, mvF: 1, hip: 0, speedMult: 1, acc: 0, melee: null, side: 1, hurtFlash: 0, air: 0, bodyYaw: s.yaw });
     this.gunX.reset(); this.gunR.reset(); this.squash.reset(); for (const k in this.pose) this.pose[k] = 0; this.trailN = 0; this.drape.reset(); this.turned = null; this.chestLag = this.bank = 0; this.planted = 1; this.turning = false; this.run = this.tuck = this.sheathing = 0; this.handOff.set(0, 0, 0); for (const t of this.plant) { t.t = 1; t.x = 1e3; }
   }
 
@@ -29,7 +29,7 @@ export class Player {
   move(dt) {
     const { G } = this, I = G.input, c = G.cam, P = PLAYER; this.sinceHurt += dt; this.hurtFlash = Math.max(0, this.hurtFlash - dt * 5);
     if (!this.alive) { this.dead = Math.min(3, this.dead + dt * 1.6); this.acc = Math.min(this.acc + dt, 0.05); while (this.acc >= 1 / 60) { this.acc -= 1 / 60; stepRagdoll(this, G.world, true); } this.x = this.joints[0]; this.z = this.joints[2]; return; }
-    if (this.sinceHurt > P.regenDelay && this.hp < P.health) this.hp = Math.min(P.health, this.hp + P.regenRate * dt);
+    if (this.sinceHurt > P.regenDelay && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + P.regenRate * this.maxHp / P.health * dt);
 
     let mx = I.move.x, my = I.move.y; const m = Math.min(1, Math.hypot(mx, my)), sin = Math.sin(c.yaw), cos = Math.cos(c.yaw), guns = G.guns;
     const fast = m > P.sprintAt && my > 0.55 && !guns.firing && !guns.reloading; this.sprinting = fast && !this.melee;   // a swing doesn't slow a sprint
@@ -54,13 +54,14 @@ export class Player {
     this.lastHurt = G.time; this.sinceHurt = 0; this.hp -= amount; this.hurtFlash = 1; G.cam.shake(0.5); G.cam.recoil(-1.6, 2.4); G.audio.play('claw', { gain: 0.9, priority: true }); G.audio.play('hurt', { gain: 0.6, priority: true });
     if (from) { const d = Math.hypot(this.x - from.x, this.z - from.z) || 1; this.vx += (this.x - from.x) / d * 2.4; this.vz += (this.z - from.z) / d * 2.4; }
     G.events.emit('hurt', amount, from);
+    if (this.hp <= 0 && G.shop.rise()) return;
     if (this.hp <= 0) { this.hp = 0; this.alive = false; this.drop = { vx: this.vx * 0.5 + rand(-0.6, 0.6), vy: 1.2, vz: this.vz * 0.5 + rand(-0.6, 0.6), spin: rand(-5, 5) }; const d = from ? Math.hypot(this.x - from.x, this.z - from.z) || 1 : 1; startRagdoll(this, this.vx * 0.6, 0.6, this.vz * 0.6, J.NECK, from ? (this.x - from.x) / d * 3 : 0, 1, from ? (this.z - from.z) / d * 3 : 0); this.sheath(); G.audio.play('death', { priority: true }); G.events.emit('death', from); }
   }
   sheath() { this.melee = null; this.trailN = 0; }
 
   // --- body -----------------------------------------------------------------
   animate(dt) {
-    const { G } = this, c = G.cam, gun = G.guns.model, P = this.joints; G.world.probe(this.x, this.z, pr); const a = this.mat.uniforms.uAmb.value; a.set(damp(a.x, pr[0] * 0.85 + 0.05, 8, dt), damp(a.y, pr[1] * 0.85 + 0.05, 8, dt), damp(a.z, pr[2] * 0.85 + 0.06, 8, dt)); this.mat.uniforms.uFx.value.set(this.hurtFlash * 0.25, 1, pr[3], 0);
+    const { G } = this, c = G.cam, gun = G.guns.model, P = this.joints; G.world.probe(this.x, this.z, pr); const a = this.mat.uniforms.uAmb.value; a.set(damp(a.x, pr[0] * 0.85 + 0.05, 8, dt), damp(a.y, pr[1] * 0.85 + 0.05, 8, dt), damp(a.z, pr[2] * 0.85 + 0.06, 8, dt)); this.mat.uniforms.uFx.value.set(this.hurtFlash * 0.25, 1, pr[3], 0); const bd = G.guns.meleeDef; this.edgeGlow = damp(this.edgeGlow || 0, bd.glow * (this.melee ? 1 : 0.5), this.melee ? 30 : 5, dt); this.mat.uniforms.uEdge.value.set(...bd.color).multiplyScalar(this.edgeGlow);
     // The strongest torchlight, looked up ten times a second and eased in between.
     const un = this.mat.uniforms; if ((this.keyT -= dt) <= 0) { this.keyT = 0.1; G.world.keyLight(this.x, this.y + 1.3, this.z, this.keyD, this.keyC); } const ke = 1 - Math.exp(-9 * dt), fl = 0.93 + 0.07 * Math.sin(G.time * 9.1) * Math.sin(G.time * 5.3); un.uKeyDir.value.lerp(this.keyD, ke).normalize(); this.keyE.lerp(this.keyC, ke); un.uKeyCol.value.copy(this.keyE).multiplyScalar(fl);
     this.group.visible = c.dist > 0.62; U.uLPos.value[2].set(this.x - Math.cos(c.yaw) * 0.3, this.y + 1.0, this.z + Math.sin(c.yaw) * 0.3, 6.5); U.uLCol.value[2].set(0.26, 0.135, 0.05);
@@ -157,10 +158,11 @@ export class Player {
 
   makeTrail() {
     const g = new THREE.BufferGeometry(), idx = []; for (let i = 1; i < TRAIL; i++) { const a = i * 2 - 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 6), 3).setUsage(THREE.DynamicDrawUsage)); const u = new Float32Array(TRAIL * 4); for (let i = 0; i < TRAIL; i++) u.set([i / (TRAIL - 1), 0, i / (TRAIL - 1), 1], i * 4); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setIndex(idx);
-    this.trailMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vUv; uniform float uA; void main(){ float a = pow(vUv.x, 1.6) * smoothstep(0., .5, vUv.y) * uA; gl_FragColor = vec4(mix(vec3(1., .45, .12), vec3(1., .95, .85), pow(vUv.y, 3.) * vUv.x) * a, 1.); }' })); this.trailMesh.frustumCulled = false; this.trailMesh.visible = false; this.trailMesh.renderOrder = 6; this.G.scene.add(this.trailMesh); this.trailN = 0;
+    this.trailMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 }, uC: { value: new THREE.Vector3(0.5, 0.7, 1) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vUv; uniform float uA; uniform vec3 uC; void main(){ float a = pow(vUv.x, 1.6) * smoothstep(0., .5, vUv.y) * uA; gl_FragColor = vec4(mix(uC, vec3(1.), pow(vUv.y, 3.) * vUv.x * .8) * a, 1.); }' })); this.trailMesh.frustumCulled = false; this.trailMesh.visible = false; this.trailMesh.renderOrder = 6; this.G.scene.add(this.trailMesh); this.trailN = 0;
   }
   trail() {
-    const m = this.melee, T = this.trailMesh; if (!m) { T.visible = false; return; } const p = T.geometry.attributes.position, a = p.array, h = J.HAR * 3, P = this.joints; if (!this.trailN) for (let i = 0; i < TRAIL; i++) this.edge(a, i, P, h); a.copyWithin(0, 6); this.edge(a, TRAIL - 1, P, h); this.trailN++; p.needsUpdate = true; T.visible = true; T.material.uniforms.uA.value = 0.55 * (1 - smooth((m.t - 0.2) / 0.2));
+    const m = this.melee, T = this.trailMesh; if (!m) { T.visible = false; return; } const p = T.geometry.attributes.position, a = p.array, h = J.HAR * 3, P = this.joints; if (!this.trailN) for (let i = 0; i < TRAIL; i++) this.edge(a, i, P, h); a.copyWithin(0, 6); this.edge(a, TRAIL - 1, P, h); this.trailN++; p.needsUpdate = true; T.visible = true; T.material.uniforms.uA.value = (0.45 + 0.12 * m.def.glow) * (1 - smooth((m.t / m.def.swingTime - 0.5) / 0.5)); T.material.uniforms.uC.value.set(...m.def.color);
+    if (m.def.burn) for (let i = 0; i < 3; i++) { const k = rand(0.3, 1.1) * (m.def.blade || 1), c = m.def.color; this.G.fx.p.add(0, P[h] + this.bx * k, P[h + 1] + this.by * k, P[h + 2] + this.bz * k, rand(-0.4, 0.4), rand(0.2, 1.4), rand(-0.4, 0.4), rand(0.18, 0.4), 0.06, 0.01, c[0], c[1], c[2], 0.9, { drag: 2 }); }
   }
-  edge(a, i, P, h) { const j = i * 6; a[j] = P[h] + this.bx * 0.25; a[j + 1] = P[h + 1] + this.by * 0.25; a[j + 2] = P[h + 2] + this.bz * 0.25; a[j + 3] = P[h] + this.bx * 1.12; a[j + 4] = P[h + 1] + this.by * 1.12; a[j + 5] = P[h + 2] + this.bz * 1.12; }
+  edge(a, i, P, h) { const j = i * 6, tip = 1.12 * (this.melee.def.blade || 1); a[j] = P[h] + this.bx * 0.25; a[j + 1] = P[h + 1] + this.by * 0.25; a[j + 2] = P[h + 2] + this.bz * 0.25; a[j + 3] = P[h] + this.bx * tip; a[j + 4] = P[h + 1] + this.by * tip; a[j + 5] = P[h + 2] + this.bz * tip; }
 }

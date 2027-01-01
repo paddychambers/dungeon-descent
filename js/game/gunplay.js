@@ -29,7 +29,7 @@ export class Guns {
   make(id, rarity) { const def = WEAPONS[id]; return { def, id, rarity, mag: def.mag, spare: def.spare }; }
   get slot() { return this.slots[this.cur]; }
   get maxSlots() { return START_LOADOUT.gunSlots; }
-  damageOf(slot) { return slot.def.damage * RARITY[slot.rarity].mult; }
+  damageOf(slot) { return slot.def.damage * RARITY[slot.rarity].mult * this.G.shop.now('lead'); }
   find(id) { return this.slots.findIndex(s => s.id === id); }
 
   equip(i) {
@@ -108,7 +108,7 @@ export class Guns {
   get reloadProgress() { const R = this.reloading; if (!R) return 0; const s = this.slot; return R.r.type === 'mag' ? R.t / R.r.time : R.stage === 'end' ? 1 : (s.mag + (R.stage === 'shells' ? R.t / R.r.per : 0)) / s.def.mag; }
 
   updateReload(dt, want, auto) {
-    const R = this.reloading, s = this.slot, r = R.r, P = this.reloadPose, A = this.G.audio, m = this.model; R.t += dt;
+    const R = this.reloading, s = this.slot, r = R.r, P = this.reloadPose, A = this.G.audio, m = this.model; R.t += dt * this.G.shop.now('hands');
     if (r.type === 'mag') {
       const u = R.t / r.time, at = (k, fn) => { if (R.step === k) { R.step++; fn(); } };
       if (u > 0.2) at(0, () => { A.play('magOut'); m.mag.visible = false; const q = this.G.player, w = m.group.localToWorld(TMP.copy(m.anchors.mag)); this.G.fx.debris.add(w.x, w.y, w.z, q.vx * 0.5 + rand(-0.4, 0.4), -0.6, q.vz * 0.5 + rand(-0.4, 0.4), 0.05, 0.13, 0.06, 0.32, 0.34, 0.38, 4, 'casing'); });
@@ -168,7 +168,8 @@ export class Guns {
     const p = this.G.player, m = p.melee; if (!m) return; const M = m.def, { G } = this; m.t += dt; p.setSwing(m.t / M.swingTime);
     if (!m.hit && m.t >= M.hitAt) {
       m.hit = true; const c = G.cam, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), lim = Math.cos(M.arc / 2 * DEG), list = []; G.enemies.around(p.x, p.z, M.range, (e, d) => { const f = d < 0.6 ? 1 : ((e.x - p.x) * fx + (e.z - p.z) * fz) / d; if (f > lim && Math.abs(e.y - p.y) < 1.7) list.push([d, e]); }); list.sort((a, b) => a[0] - b[0]); let n = 0;
-      for (const [d, e] of list) { if (n >= M.maxTargets) break; n++; const dx = (e.x - p.x) / (d || 1), dz = (e.z - p.z) / (d || 1), side = -p.side; const kx = dx * 0.8 + fz * -side * 0.35, kz = dz * 0.8 + fx * side * 0.35; e.lastShot = -1; G.enemies.damage(e, (M.damage + M.percentHealth * e.maxHp) * G.perks.damageMult(), { x: e.joints[3], y: e.joints[4] - 0.15, z: e.joints[5], dx: kx, dy: 0.15, dz: kz, head: false, joint: 1, knock: M.knock, stagger: M.stagger, kind: 'melee', fresh: true }); }
+      for (const [d, e] of list) { if (n >= M.maxTargets) break; n++; const dx = (e.x - p.x) / (d || 1), dz = (e.z - p.z) / (d || 1), side = -p.side; const kx = dx * 0.8 + fz * -side * 0.35, kz = dz * 0.8 + fx * side * 0.35; e.lastShot = -1; G.enemies.damage(e, (M.damage + M.percentHealth * e.maxHp) * G.perks.damageMult(), { x: e.joints[3], y: e.joints[4] - 0.15, z: e.joints[5], dx: kx, dy: 0.15, dz: kz, head: false, joint: 1, knock: M.knock, stagger: M.stagger, kind: 'melee', fresh: true }); G.blade.cut(e, M); }
+      if (M.wave) G.blade.throw(p.x + fx * 0.6, p.y + 1, p.z + fz * 0.6, fx, fz, M, list);
       G.props.sweepUrns(p.x, p.z, M.range, fx, fz); if (n) { G.audio.play('slice', { gain: 1, priority: true }); c.shake(M.shake); G.hitstop(M.hitstop); c.recoil(0.6, 1.6); G.events.emit('meleeHit', n); }
     }
     if (m.t >= M.swingTime) p.sheath();

@@ -21,15 +21,15 @@ const EACH_LIGHT = /* glsl */`
 
 const shared = () => ({ uAmb: { value: new THREE.Vector3(0.3, 0.3, 0.35) }, uFx: { value: new THREE.Vector4(0, 1, 0, 0) }, uKeyDir: { value: new THREE.Vector3(0, 1, 0) }, uKeyCol: { value: new THREE.Vector3() } });
 
-export function bodyMaterial(maps, bones, n) {
+export function bodyMaterial(maps, bones, n, sword) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, ...shared(), uBones: bones, tColour: { value: maps.colour }, tNormal: { value: maps.normal }, tSurface: { value: maps.surface } },
+    uniforms: { ...U, ...shared(), uEdge: { value: new THREE.Vector3() }, uBones: bones, tColour: { value: maps.colour }, tNormal: { value: maps.normal }, tSurface: { value: maps.surface } },
     vertexShader: /* glsl */`
       ${SKIN(n)}
-      attribute vec4 aKind; varying vec2 vUv; varying vec3 vW, vN; varying vec4 vKind; varying mat3 vTurn;
-      void main() { mat4 m = skinMatrix(); vec4 w = m * vec4(position / 16000., 1.); vW = w.xyz; vTurn = mat3(m); vN = vTurn * normal; vUv = uv; vKind = aKind; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      attribute vec4 aKind; varying vec2 vUv, vEdge; varying vec3 vW, vN; varying vec4 vKind; varying mat3 vTurn;
+      void main() { mat4 m = skinMatrix(); vec4 w = m * vec4(position / 16000., 1.); vW = w.xyz; vTurn = mat3(m); vN = vTurn * normal; vUv = uv; vKind = aKind; vEdge = vec2(1. - step(.5, abs(aBone.x - ${sword}.)), position.y / 16000.); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D tColour, tNormal, tSurface; varying vec2 vUv; varying vec3 vW, vN; varying vec4 vKind; varying mat3 vTurn;
+      uniform sampler2D tColour, tNormal, tSurface; uniform vec3 uEdge; varying vec2 vUv, vEdge; varying vec3 vW, vN; varying vec4 vKind; varying mat3 vTurn;
       ${EACH_LIGHT} ${FOG}
       vec3 n, g, v, F0, diffuse = vec3(0.), gloss = vec3(0.); float a2, nv, k, skin;
       void shine(vec3 l, vec3 c) {
@@ -53,6 +53,7 @@ export function bodyMaterial(maps, bones, n) {
         // Loose fibres catch the light at the edges of cloth; everything gets a faint night-sky edge.
         float edge = 1. - nv; c += edge * edge * edge * (cloth * (a * 1.6 + .02) * (uAmb + uKeyCol * .5) * ao + (.10 + .35 * up) * (uAmb * .22 + uMoonCol * (.03 + .10 * uFx.z)) * ao);
         float rune = vKind.w * smoothstep(.25, .6, a.r - a.b); c += a * (vKind.z * 2.6 * (.93 + .07 * sin(uTime * 11.) * sin(uTime * 7.3)) + rune * 1.5) * uFx.y;
+        if (vEdge.x > .5) { float along = smoothstep(.10, .16, vEdge.y), lick = .7 + .3 * sin(vEdge.y * 38. - uTime * 9.) * sin(vEdge.y * 17. - uTime * 5.3); c += uEdge * (along * (.35 + 1.1 * edge) * lick + (1. - along) * .22 * smoothstep(-.02, .06, vEdge.y)); }
         c = mix(c, vec3(1., .93, .82), uFx.x); gl_FragColor = vec4(mix(c, uFogColor, fogAmount(vW) * .82), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

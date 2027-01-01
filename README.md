@@ -3,7 +3,8 @@
 A 3D action game for iPhone Safari that also plays offline. Plain HTML, CSS and
 JavaScript with Three.js. No build step, no external requests, about 4 MB.
 
-This is version 0.2.1: **Horde mode with simple graphics**, and a realistic player.
+This is version 0.3.0: **Horde mode with simple graphics**, a realistic player, and a shop
+between rounds.
 
 ## Put it on an iPhone
 
@@ -15,6 +16,8 @@ This is version 0.2.1: **Horde mode with simple graphics**, and a realistic play
 
 Opened from the icon, the game fills the screen with no address bar or tabs. It
 plays upright or sideways, and each way up keeps its own button layout.
+
+Double tap anywhere off the buttons, with either thumb, to swing the sword.
 
 Low Power Mode limits Safari to 30 frames a second. Turn it off for smooth play.
 
@@ -52,10 +55,10 @@ while loading or at the main menu, never during a run (`js/core/updates.js`).
 
 | Path | What it holds |
 | --- | --- |
-| `js/config/` | Balance data: weapons, enemies, waves, prices, perks, controls, feel, maps |
+| `js/config/` | Balance data: weapons, enemies, waves, prices, the shop, perks, controls, feel, maps |
 | `js/core/` | Input, saving, sound, quality scaling, maths |
 | `js/engine/` | World building, shaders, character rig, models, effects |
-| `js/game/` | Player, camera, guns, enemies, perks, doors and chests, main loop |
+| `js/game/` | Player, camera, guns, sword powers, gold and shop, enemies, perks, doors and chests, main loop |
 | `js/modes/` | One file per game mode. Descent plugs in here |
 | `js/ui/` | In-game display, menus, icons |
 | `assets/` | The player's model and textures, built by `tools/delver/` |
@@ -91,13 +94,16 @@ node tests/body.test.js          # no sliding feet, sudden jumps or clipping clo
 node tests/offline.test.js       # installs, stops the server, then plays
 node tests/update.test.js        # a new version reaches an installed copy by itself; add "slow",
                                  # or "from a3f80f1" to start at an old published version
-node tests/soak.test.js 0.7 900  # a bot plays 900 seconds; add "god" to go deep
+node tests/shop.test.js          # gold, and everything the shop sells; add "wide" for sideways
+node tests/safe.test.js          # the horde can reach the player everywhere on the map
+node tests/soak.test.js 0.7 900  # a bot plays and shops for 900 seconds; add "god" to go deep
 ```
 
 ## Built so far
 
 One map, shamblers and runners, endless rounds, pistol, shotgun, SMG, sword,
-points, wall weapons and ammo, one door, the mystery chest, five hidden perks,
+points, wall weapons and ammo, gold and a shop after every round (10 sword levels, 6 powers,
+stronger relic perks), one door, the mystery chest, five hidden perks,
 kill streaks, top 20 scores, movable buttons, offline play.
 
 ## Not built yet

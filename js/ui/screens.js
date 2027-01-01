@@ -1,5 +1,5 @@
 // Menus, settings, high scores, end of run, and the button layout editor.
-import { ICONS, PERK_ICONS } from './icons.js';
+import { ICONS, PERK_ICONS, POWER_ICONS, COIN } from './icons.js';
 import { BUTTONS, placed } from '../config/controls.js';
 import { WEAPONS, RARITY } from '../config/weapons.js';
 import { PERKS } from '../config/perks.js';
@@ -10,6 +10,9 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gunName = g => { const w = WEAPONS[g.id], r = RARITY[g.rarity]; return w ? (r && r.name ? r.name + ' ' : '') + w.name : 'Unknown'; };
+
+// The sword as it looks at a level: longer from level 3, lit in the level's colour.
+const swordArt = level => { const t = level > 2 ? 312 : 276; return `<svg viewBox="0 0 320 44" aria-hidden="true"><path class="steel" d="M62 15.500H${t - 26}L${t} 22 ${t - 26} 28.500H62z"/><path class="fuller" d="M66 22H${t - 44}"/><path class="brass" d="M54 4h7c1.500 0 2.500 1 2.500 2.500v31c0 1.500-1 2.500-2.500 2.500h-7c2-5.500 3-11.500 3-18s-1-12.500-3-18zM6 22a7.500 7.500 0 1 1 15 0 7.500 7.500 0 0 1-15 0z"/><path class="grip" d="M20 17.500h36v9H20z"/><path class="wrap" d="M26 17.500l4 9M34 17.500l4 9M42 17.500l4 9M50 17.500l4 9"/></svg>`; };
 
 export class Screens {
   constructor(G) {
@@ -35,12 +38,34 @@ export class Screens {
   // --- pause ------------------------------------------------------------------
   pause() {
     const G = this.G, m = G.mode, best = G.save.best.horde.score, owned = [...G.perks.owned]; this.name = 'pause'; this.back = 'pause';
-    this.open(`<h2>Paused</h2><p class="sub">Round ${m.round || 1}. Score ${fmt(m.score)}.${best > m.score ? ` ${fmt(best - m.score)} more to beat your best.` : ''}</p>${owned.length ? `<div class="perklist">${owned.map(k => `<div style="color:${PERKS[k].color}">${PERK_ICONS[k]}<p><b style="color:${PERKS[k].color}">${PERKS[k].name}</b>${PERKS[k].desc}</p></div>`).join('')}</div>` : ''}
-      <div class="menu"><button class="go" data-do="resume">Resume</button><div class="pair"><button data-do="settings">Settings</button><button data-do="muteToggle">${G.settings.muted ? 'Sound on' : 'Mute'}</button></div><button data-do="endRun">End run and save score</button></div>`, true);
+    this.open(`<h2>Paused</h2><p class="sub">Round ${m.round || 1}. Score ${fmt(m.score)}.${best > m.score ? ` ${fmt(best - m.score)} more to beat your best.` : ''}</p>${owned.length ? `<div class="perklist">${owned.map(k => `<div style="color:${PERKS[k].color}">${PERK_ICONS[k]}<p><b style="color:${PERKS[k].color}">${PERKS[k].name}${G.perks.level(k) > 1 ? ', level ' + G.perks.level(k) : ''}</b>${PERKS[k].desc}</p></div>`).join('')}</div>` : ''}
+      <div class="menu"><button class="go" data-do="resume">Resume</button>${m.phase === 'breather' && m.round > 0 ? '<button data-do="openShop">Open the shop</button>' : ''}<div class="pair"><button data-do="settings">Settings</button><button data-do="muteToggle">${G.settings.muted ? 'Sound on' : 'Mute'}</button></div><button data-do="endRun">End run and save score</button></div>`, true);
   }
   resume() { this.G.resume(); }
   muteToggle(b) { this.G.toggleMute(); b.textContent = this.G.settings.muted ? 'Sound on' : 'Mute'; }
   endRun() { this.G.finish(); }
+
+  openShop() { this.G.resume(); this.G.openShop(); }
+
+  // --- shop ---------------------------------------------------------------------
+  shop() {
+    const r = this.G.mode.round; this.name = 'shop'; this.back = 'shop'; this.shopAt = performance.now();
+    this.open(`<div class="shop"><div class="stall"><div class="head"><h2>Shop</h2><div class="purse">${COIN}<b id="wallet"></b></div></div><p class="note">Round ${r} survived. Upgrades last for this run.</p><div id="blade"></div></div><div class="scroll" id="wares"></div><div class="menu"><button class="go" data-do="leave">Continue to round ${r + 1}</button></div></div>`, true); this.stock(); this.el.firstElementChild.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }
+  stock(just) {
+    const S = this.G.shop, o = S.swordOffer(), tint = `rgb(${S.color.map(v => Math.round(255 * Math.min(1, v) ** 0.45)).join(' ')})`, steel = `rgb(${S.color.map((v, i) => Math.round(0.45 * 255 * Math.min(1, v) ** 0.45 + 0.55 * [207, 214, 216][i])).join(' ')})`, glow = S.blade(S.sword).glow, pips = (n, max) => `<i class="pips">${'<u class="on"></u>'.repeat(n)}${'<u></u>'.repeat(max - n)}</i>`;
+    const price = q => q.price === null ? `<span class="price full">${q.id === 'wind' ? 'Ready' : 'Full'}</span>` : `<span class="price${q.price > S.gold ? ' poor' : ''}">${COIN}${q.price}</span>`;
+    const ware = (q, icon) => `<button class="ware${q.id === just ? ' just' : ''}" data-do="buy" data-k="${q.id}"${q.price === null ? ' disabled' : ''}><span class="icon"${q.color ? ` style="color:${q.color}"` : ''}>${icon}</span><span class="what"><b>${q.name}</b>${pips(q.level, q.max)}<small>${q.label ? `${q.label} ${q.from}${q.to ? ` <em>to ${q.to}</em>` : ''}` : q.says}</small></span>${price(q)}</button>`;
+    document.getElementById('wallet').textContent = S.gold; const relics = S.relicOffers(), box = document.getElementById('wares'), top = box.scrollTop;
+    document.getElementById('blade').innerHTML = `<div class="blade${just === 'sword' ? ' just' : ''}" style="--tint:${tint};--steel:${steel};--glow:${(glow * 5).toFixed(1)}px">${swordArt(S.sword)}<div class="title"><b>${o.name}</b><span>Level ${o.level} of ${o.max}</span></div>${pips(o.level, o.max)}<p>${o.price === null ? o.says : `Next: ${o.next !== o.name ? `<b>${o.next}</b>. ` : ''}${o.says}`}</p>${o.price === null ? '' : `<button class="forge" data-do="buy" data-k="sword">Upgrade sword ${price(o)}</button>`}</div>`;
+    box.innerHTML = `<h3>Powers</h3>${S.powerOffers().map(q => ware(q, POWER_ICONS[q.id])).join('')}${relics.length ? `<h3>Relic powers</h3>${relics.map(q => ware(q, PERK_ICONS[q.id])).join('')}` : ''}`; box.scrollTop = top;
+  }
+  buy(b) {
+    const { G } = this, A = G.audio, id = b.dataset.k; if (performance.now() - this.shopAt < 350) return;   // a thumb still fighting can't spend
+    if (!G.shop.buy(id)) { A.play('deny', { ui: true, gain: 0.7 }); b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 90, iterations: 2 }); return; }
+    A.play('coin', { ui: true, gain: 0.5 }); A.play(id === 'sword' ? 'anvil' : 'chime', { ui: true, gain: id === 'sword' ? 0.8 : 0.5, vary: 0, rate: 0.9 + G.shop.sword * 0.03 }); this.stock(id);
+  }
+  leave() { this.G.closeShop(); }
 
   // --- end of run ---------------------------------------------------------------
   over(entry, res) {
@@ -56,13 +81,13 @@ export class Screens {
   // --- high scores ----------------------------------------------------------------
   scores() {
     const list = this.G.save.scores.horde; this.name = 'scores';
-    this.open(`<div class="head"><h2>High scores</h2><button data-do="goBack">Back</button></div><div class="scroll">${list.length ? `<ol class="scores">${list.map((e, i) => `<li class="${e === this.lastEntry ? 'new' : ''}"><span class="r">${i + 1}</span><span class="v">${fmt(e.score)}</span><span class="w">Round ${e.round}</span><span class="d">${e.kills} kills, best streak ${e.combo}, ${clock(e.time)}. ${esc((e.loadout || []).map(gunName).join(' and '))}. ${esc(e.cause)}, ${new Date(e.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(e.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}.</span></li>`).join('')}</ol>` : '<p class="empty">No runs yet. Survive a round or two and your score will be carved here.</p>'}</div>`, true);
+    this.open(`<div class="head"><h2>High scores</h2><button data-do="goBack">Back</button></div><div class="scroll">${list.length ? `<ol class="scores">${list.map((e, i) => `<li class="${e === this.lastEntry ? 'new' : ''}"><span class="r">${i + 1}</span><span class="v">${fmt(e.score)}</span><span class="w">Round ${e.round}</span><span class="d">${e.kills} kills, best streak ${e.combo}, ${clock(e.time)}. ${esc((e.loadout || []).map(gunName).join(' and '))}${e.sword > 1 ? `, sword level ${e.sword}` : ''}. ${esc(e.cause)}, ${new Date(e.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(e.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}.</span></li>`).join('')}</ol>` : '<p class="empty">No runs yet. Survive a round or two and your score will be carved here.</p>'}</div>`, true);
   }
   goBack() { this.G.persist(); if (this.back === 'over') this.over(...this.over.args); else this[this.back](); }
 
   how() {
     this.name = 'how'; const li = (b, t) => `<li><b>${b}</b>${t}</li>`;
-    this.open(`<div class="head"><h2>How to play</h2><button data-do="goBack">Back</button></div><div class="scroll"><ul class="how">${li('Move', 'Drag on the left. Push all the way forward to sprint.')}${li('Aim and fire', 'Drag on the right. You fire automatically when an enemy is in your sights. Prefer a trigger? Turn on manual fire in Settings.')}${li('Aim high', 'Headshots do far more damage and earn more points.')}${li('Your sword', 'Double tap anywhere, even while running. It hits everything in front of you and never runs out.')}${li('Keep moving', 'Shamblers are slow, runners are not. Lead the pack in circles around the pillars.')}${li('Spend points', 'Buy guns and ammo from the walls, raise the crypt gates, and try your luck at the Mystery Chest.')}${li('Find relics', 'Violet urns hum when you are near. Smash one to claim a perk. Five are hidden each run, in different places.')}${li('Heal', 'Avoid damage for a few seconds and your health returns.')}${li('With a keyboard', 'WASD to move, mouse to aim, click to fire, R reload, Q swap, F blade, Space jump, E use, Esc pause, M mute.')}</ul></div>`, true);
+    this.open(`<div class="head"><h2>How to play</h2><button data-do="goBack">Back</button></div><div class="scroll"><ul class="how">${li('Move', 'Drag on the left. Push all the way forward to sprint.')}${li('Aim and fire', 'Drag on the right. You fire automatically when an enemy is in your sights. Prefer a trigger? Turn on manual fire in Settings.')}${li('Aim high', 'Headshots do far more damage and earn more points.')}${li('Your sword', 'Double tap anywhere, even while running. It hits everything in front of you and never runs out.')}${li('Keep moving', 'Shamblers are slow, runners are not. Lead the pack in circles around the pillars.')}${li('Collect gold', 'The undead drop it, and sword kills drop more. Run over it before it fades. After each round the shop opens: upgrade your sword and your powers.')}${li('Spend points', 'Points are for the cloister: buy guns and ammo from the walls, raise the crypt gates, and try your luck at the Mystery Chest.')}${li('Find relics', 'Violet urns hum when you are near. Smash one to claim a perk. Five are hidden each run, in different places.')}${li('Heal', 'Avoid damage for a few seconds and your health returns.')}${li('With a keyboard', 'WASD to move, mouse to aim, click to fire, R reload, Q swap, F blade, Space jump, E use, Esc pause, M mute.')}</ul></div>`, true);
   }
 
   // --- settings ---------------------------------------------------------------------

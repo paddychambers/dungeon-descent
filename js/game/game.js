@@ -19,6 +19,9 @@ import { Enemies } from './enemies.js';
 import { Guns } from './gunplay.js';
 import { Perks } from './perks.js';
 import { Props } from './props.js';
+import { Coins } from './coins.js';
+import { Shop } from './shop.js';
+import { Blade } from './blade.js';
 import { HUD } from '../ui/hud.js';
 import { Screens } from '../ui/screens.js';
 import { damp } from '../core/math.js';
@@ -38,7 +41,7 @@ export class Game {
     const bodyData = loadDelver(); bodyData.catch(() => {}); progress(0.05); await pause(); await this.audio.prepare(k => progress(0.05 + k * 0.4)); progress(0.5); await pause();
     this.world = new World(CLOISTER, this.scene); progress(0.75); await pause();
     this.fx = new FX(this.scene, this.world, this.audio); this.input = new Input(document.getElementById('pad'), this.settings); this.cam = new CameraRig(this);
-    this.player = new Player(this, await bodyData); this.guns = new Guns(this); this.perks = new Perks(this); this.enemies = new Enemies(this); this.props = new Props(this); progress(0.9); await pause();
+    this.player = new Player(this, await bodyData); this.guns = new Guns(this); this.perks = new Perks(this); this.enemies = new Enemies(this); this.props = new Props(this); this.coins = new Coins(this); this.blade = new Blade(this); this.shop = new Shop(this); progress(0.9); await pause();
     this.modes = {}; for (const k in MODES) this.modes[k] = new MODES[k](this); this.mode = this.modes.horde; this.quality = new Quality(this); this.cam.resize(1, 2); this.hud = new HUD(this); this.screens = new Screens(this);
 
     this.applySettings(); new ResizeObserver(() => this.resize()).observe(document.getElementById('app')); window.addEventListener('orientationchange', () => { for (const t of [250, 700]) setTimeout(() => { this.resize(); this.hud.layout(); }, t); }); this.resize();
@@ -46,7 +49,7 @@ export class Game {
     // iOS only lets sound start, or restart after a call, from a finished tap.
     for (const n of ['touchend', 'click', 'keydown']) window.addEventListener(n, () => { if (this.audio.ctx ? this.audio.ctx.state !== 'running' : false) this.audio.unlock(); }, { passive: true });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
-    this.input.onPress = id => { if (id === 'pause') this.state === 'play' ? this.pause() : this.state === 'paused' && this.screens.name === 'pause' && this.resume(); else if (id === 'mute') this.toggleMute(); else if (id === 'interact') { this.input.pressed('interact'); if (this.state === 'play') this.props.use(); } };
+    this.input.onPress = id => { if (id === 'pause') this.state === 'play' ? this.pause() : this.state === 'paused' && this.screens.name === 'pause' ? this.resume() : this.closeShop(); else if (id === 'mute') this.toggleMute(); else if (id === 'interact') { this.input.pressed('interact'); if (this.state === 'play') this.props.use(); } };
 
     // Draw once with everything visible so shaders compile before play begins.
     this.prewarm(); progress(1); this.toMenu(); requestAnimationFrame(t => this.frame(t));
@@ -54,7 +57,7 @@ export class Game {
 
   prewarm() {
     const p = this.player; p.reset(this.world.start); this.cam.reset(0); this.cam.update(0.016); const e1 = this.enemies.spawn('shambler', { x: 13, z: 14, kind: 'grave' }, { hp: 50, round: 1 }), e2 = this.enemies.spawn('runner', { x: 15, z: 14, kind: 'grave' }, { hp: 50, round: 1 }); for (const e of [e1, e2]) { e.y = 0; e.rise = 1; } this.guns.sight(); p.animate(0.016); p.trailMesh.visible = true;
-    this.fx.explosion(14, 1, 14, 2); this.fx.casing(14, 1, 14, 0, 1, 0, 'brass'); this.fx.debris.add(14, 1, 14, 0, 0, 0, 0.1, 0.1, 0.1, 1, 1, 1, 1); this.fx.numbers.show(14, 1, 14, 10, 0, null); this.draw(0.016); this.renderer.compile(this.scene, this.camera); this.renderer.render(this.scene, this.camera); p.trailMesh.visible = false; this.enemies.reset(); this.fx.clear();
+    this.coins.drop(14, 0.5, 14, 2); this.blade.throw(14, 1, 14, 0, -1, this.shop.blade(6)); this.coins.update(0.016); this.fx.explosion(14, 1, 14, 2); this.fx.casing(14, 1, 14, 0, 1, 0, 'brass'); this.fx.debris.add(14, 1, 14, 0, 0, 0, 0.1, 0.1, 0.1, 1, 1, 1, 1); this.fx.numbers.show(14, 1, 14, 10, 0, null); this.draw(0.016); this.renderer.compile(this.scene, this.camera); this.renderer.render(this.scene, this.camera); p.trailMesh.visible = false; this.enemies.reset(); this.coins.reset(); this.blade.reset(); this.fx.clear();
   }
 
   applySettings() {
@@ -73,15 +76,18 @@ export class Game {
 
   // --- flow ---------------------------------------------------------------------
   start(id) {
-    this.audio.unlock(); this.mode.stop(); this.mode = this.modes[id]; this.events.emit('runStart'); this.enemies.reset(); this.fx.clear(); this.player.reset(this.world.start); this.perks.reset(); this.guns.reset(); this.props.reset(); this.cam.reset(this.world.start.yaw); this.hud.reset(); this.scale = 1; this.stop = 0; this.overT = 0; this.time = 0; U.uFlicker.value = 1;
+    this.audio.unlock(); this.mode.stop(); this.mode = this.modes[id]; this.events.emit('runStart'); this.enemies.reset(); this.fx.clear(); this.player.reset(this.world.start); this.perks.reset(); this.guns.reset(); this.shop.reset(); this.props.reset(); this.coins.reset(); this.blade.reset(); this.cam.reset(this.world.start.yaw); this.hud.reset(); this.scale = 1; this.stop = 0; this.overT = 0; this.time = 0; U.uFlicker.value = 1;
     this.screens.close(); document.getElementById('hud').hidden = false; this.state = 'play'; this.input.setEnabled(true); this.mode.start(); this.quality.warm = 0; this.hud.layout(); this.last = 0;
   }
   pause() { if (this.state !== 'play' || !this.player.alive) return; this.state = 'paused'; this.input.setEnabled(false); this.audio.setMuffle(0.6); this.screens.pause(); }
   resume() { if (this.state !== 'paused') return; this.screens.close(); this.state = 'play'; this.input.setEnabled(true); this.hud.layout(); this.last = 0; }
+  // Between rounds. The fight waits until the player leaves the shop.
+  openShop() { if (this.state !== 'play' || !this.player.alive) return; this.state = 'shop'; this.mode.shopT = 0; this.coins.sweep(); this.input.setEnabled(false); this.audio.setMuffle(0.4); this.screens.shop(); }
+  closeShop() { if (this.state !== 'shop') return; this.state = 'paused'; this.resume(); }
   finish() { // Death, or the player ending the run from the pause menu.
     if (this.state === 'over' || this.state === 'menu') return; this.state = 'over'; this.input.setEnabled(false); const e = this.mode.result(); this.mode.stop(); for (const k of e.perks) if (!this.save.discovered.perks.includes(k)) this.save.discovered.perks.push(k); const res = recordRun(this.save, this.mode.id, e); this.audio.setMuffle(0.35); document.getElementById('hud').hidden = true; document.getElementById('hurt').style.opacity = 0; this.screens.over(e, res);
   }
-  toMenu() { this.state = 'menu'; this.input.setEnabled(false); this.mode.stop(); this.enemies.reset(); this.enemies.draw(); this.fx.clear(); this.guns.model.group.visible = false; this.player.group.visible = false; U.uLCol.value[2].set(0, 0, 0); document.getElementById('hud').hidden = true; document.getElementById('hurt').style.opacity = 0; this.audio.setMuffle(0); this.screens.main(); }
+  toMenu() { this.state = 'menu'; this.input.setEnabled(false); this.mode.stop(); this.enemies.reset(); this.enemies.draw(); this.coins.reset(); this.blade.reset(); this.fx.clear(); this.guns.model.group.visible = false; this.player.group.visible = false; U.uLCol.value[2].set(0, 0, 0); document.getElementById('hud').hidden = true; document.getElementById('hurt').style.opacity = 0; this.audio.setMuffle(0); this.screens.main(); }
   hitstop(s) { this.stop = Math.max(this.stop, s); }
 
   // --- frame ---------------------------------------------------------------------
@@ -100,7 +106,7 @@ export class Game {
 
   // Simulation only; tests call this directly to run faster than real time.
   step(dt, real = dt) {
-    this.time += dt; this.player.move(dt); this.cam.update(real); this.guns.sight(); this.player.animate(dt); if (this.state === 'play') this.guns.update(dt); this.perks.update(); if (this.state === 'play') this.props.update(dt); this.enemies.update(dt); if (this.state === 'play') this.mode.update(dt); this.input.queue.delete('jump');
+    this.time += dt; this.player.move(dt); this.cam.update(real); this.guns.sight(); this.player.animate(dt); if (this.state === 'play') this.guns.update(dt); this.perks.update(); if (this.state === 'play') this.props.update(dt); this.enemies.update(dt); this.blade.update(dt); this.coins.update(dt); if (this.state === 'play') this.mode.update(dt); this.input.queue.delete('jump');
   }
 
   draw(dt) {

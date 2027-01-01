@@ -32,7 +32,7 @@ export class Delver {
     this.rest = { L: this.ref.L.clone().transformDirection(this.inv[B.indexOf('chest')]), R: this.ref.R.clone().transformDirection(this.inv[B.indexOf('chest')]) };
 
     const P = data.part, geo = (p, parts) => { const g = new THREE.BufferGeometry(); for (const [name, key, size, unit] of parts) g.setAttribute(name, new THREE.BufferAttribute(P[key], size, unit)); g.setIndex(new THREE.BufferAttribute(P[p], 1)); return g; };
-    this.bones = { value: this.skin }; this.mat = bodyMaterial(data.maps, this.bones, n); this.hairMat = hairMaterial(this.bones, n, this.mat.uniforms);
+    this.bones = { value: this.skin }; this.mat = bodyMaterial(data.maps, this.bones, n, B.indexOf('sword')); this.hairMat = hairMaterial(this.bones, n, this.mat.uniforms);
     this.body = new THREE.Mesh(geo('index', [['position', 'position', 4], ['normal', 'normal', 4, true], ['uv', 'uv', 2, true], ['aBone', 'bones', 4], ['aWeight', 'weights', 4, true], ['aKind', 'kind', 4, true]]), this.mat);
     this.hair = new THREE.Mesh(geo('hairIndex', [['position', 'hairPosition', 4], ['normal', 'hairNormal', 4, true], ['aTangent', 'hairTangent', 4, true], ['uv', 'hairUv', 2], ['aBone', 'hairBones', 4], ['aWeight', 'hairWeights', 4, true]]), this.hairMat);
     this.body.frustumCulled = this.hair.frustumCulled = false; this.group = new THREE.Group(); this.group.add(this.body, this.hair);
