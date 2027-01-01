@@ -25,7 +25,7 @@ def plain(c, r, m=0.): return lambda p, n, ao, cv: (B.col(V(*c), np.ones(len(p))
 
 # name: surface, fine, material, grid size, triangles, rigid bone or None, texture density, skin, cloth, glow
 L = {
-    'head': (B.head, B.head_fine, B.head_mat, .0026, 5200, None, 1.25, 1, 0, 0), 'cap': (B.cap, zero, plain(B.HAIR * .7, .7), .0035, 900, 'head', .6, 0, 0, 0), 'eyes': (B.eyes, zero, B.eyes_mat, .002, 360, 'head', 1., 0, 0, 0),
+    'head': (B.head, B.head_fine, B.head_mat, .0026, 5200, None, 1.75, 1, 0, 0), 'cap': (B.cap, zero, plain(B.HAIR * .6, .95), .0035, 900, 'head', .6, 0, 0, 0), 'eyes': (B.eyes, zero, B.eyes_mat, .002, 360, 'head', 2.4, 0, 0, 0),
     'jacket': (B.jacket, B.jacket_fine, B.cloth_mat(B.TEAL, B.TEAL_D), .0052, 7600, None, 1., 0, 1, 0), 'cuirass': (B.cuirass, B.cuirass_fine, B.cuirass_mat, .0042, 5200, 'soft', 1.2, 0, 0, 0),
     'pauldron': (B.pauldron, B.pauldron_fine, B.steel_mat(B.STEEL, B.pauldron_trim), .0030, 4400, 'plate', 1.15, 0, 0, 0), 'scarf': (B.scarf, B.scarf_fine, B.cloth_mat(B.OCHRE, B.OCHRE * .55, 0), .0034, 3600, None, 1.1, 0, 1, 0),
     'trousers': (B.trousers, B.trousers_fine, B.cloth_mat(B.WOOL, B.WOOL * .6), .0052, 4200, None, .9, 0, 1, 0), 'boots': (B.boots, B.boots_fine, B.boots_mat, .0040, 6000, None, .9, 0, 0, 0), 'straps': (B.straps, zero, leather, .0030, 1500, None, .7, 0, 0, 0),

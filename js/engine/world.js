@@ -306,6 +306,12 @@ export class World {
     return out;
   }
 
+  // The torches seen from a point, as one light: its direction and strength.
+  keyLight(x, y, z, dir, col) {
+    let sum = 0; dir.set(0, 0, 0); for (const t of this.torches) { const dx = t.x - x, dy = t.y + 0.25 - y, dz = t.z - z, d2 = dx * dx + dy * dy + dz * dz, r = t.r * 1.15; if (d2 > r * r || this.blocked(x, y, z, t.x, t.y + 0.25, t.z)) continue; const d = Math.sqrt(d2) || 1, q = 1 - d2 / (r * r), k = 1.9 * q * q / (0.65 + d * 0.32); sum += k; dir.x += dx / d * k; dir.y += dy / d * k; dir.z += dz / d * k; }
+    const l = dir.length(); if (l > 1e-4) dir.divideScalar(l); else dir.set(0, 1, 0); col.set(l, l * 0.5, l * 0.17); return sum;
+  }
+
   // --- collision ----------------------------------------------------------
   // Pushes a vertical cylinder out of anything taller than a step.
   collide(p, r, feet, height, step) {

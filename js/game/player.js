@@ -14,7 +14,7 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3
 export class Player {
   constructor(G, body) {
     this.G = G; this.joints = new Float32Array(JOINTS * 3); this.prev = new Float32Array(JOINTS * 3); this.scale = S;
-    this.group = new THREE.Group(); G.scene.add(this.group); this.body = new Delver(body); this.group.add(this.body.group); this.mat = this.body.mat; this.meshes = this.body.M; this.handQ = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
+    this.group = new THREE.Group(); G.scene.add(this.group); this.body = new Delver(body); this.group.add(this.body.group); this.mat = this.body.mat; this.keyT = 0; this.keyD = new THREE.Vector3(0, 1, 0); this.keyC = new THREE.Vector3(); this.keyE = new THREE.Vector3(); this.meshes = this.body.M; this.handQ = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
     this.makeScarf(); this.makeTrail(); this.gunX = new Spring(340, 23); this.gunR = new Spring(300, 20); this.squash = new Spring(190, 17); this.pose = { sprint: 0, reload: 0, swap: 0, melee: 0 }; this.muzzle = new THREE.Vector3(); this.eject = new THREE.Vector3(); this.reset({ x: 0, z: 0, yaw: 0 });
   }
 
@@ -59,7 +59,9 @@ export class Player {
 
   // --- body -----------------------------------------------------------------
   animate(dt) {
-    const { G } = this, c = G.cam, gun = G.guns.model, P = this.joints; G.world.probe(this.x, this.z, pr); const a = this.mat.uniforms.uAmb.value; a.set(damp(a.x, pr[0] + 0.05, 8, dt), damp(a.y, pr[1] + 0.05, 8, dt), damp(a.z, pr[2] + 0.06, 8, dt)); this.mat.uniforms.uFx.value.set(this.hurtFlash * 0.25, 1, pr[3], 0);
+    const { G } = this, c = G.cam, gun = G.guns.model, P = this.joints; G.world.probe(this.x, this.z, pr); const a = this.mat.uniforms.uAmb.value; a.set(damp(a.x, pr[0] * 0.85 + 0.05, 8, dt), damp(a.y, pr[1] * 0.85 + 0.05, 8, dt), damp(a.z, pr[2] * 0.85 + 0.06, 8, dt)); this.mat.uniforms.uFx.value.set(this.hurtFlash * 0.25, 1, pr[3], 0);
+    // The strongest torchlight, looked up ten times a second and eased in between.
+    const un = this.mat.uniforms; if ((this.keyT -= dt) <= 0) { this.keyT = 0.1; G.world.keyLight(this.x, this.y + 1.3, this.z, this.keyD, this.keyC); } const ke = 1 - Math.exp(-9 * dt), fl = 0.93 + 0.07 * Math.sin(G.time * 9.1) * Math.sin(G.time * 5.3); un.uKeyDir.value.lerp(this.keyD, ke).normalize(); this.keyE.lerp(this.keyC, ke); un.uKeyCol.value.copy(this.keyE).multiplyScalar(fl);
     this.group.visible = c.dist > 0.62; U.uLPos.value[2].set(this.x - Math.cos(c.yaw) * 0.3, this.y + 1.0, this.z + Math.sin(c.yaw) * 0.3, 6.5); U.uLCol.value[2].set(0.26, 0.135, 0.05);
     if (this.alive) this.solve(dt, gun); else this.dropGun(dt, gun.group); this.write(); this.scarf(dt); this.trail();
   }

@@ -17,7 +17,7 @@ ARM1, ARM2 = Limb(SHO, ELB, elbow_back), Limb(ELB, WRI, elbow_back); LEG1, LEG2 
 
 # --- colours (linear) ------------------------------------------------------------
 TEAL, TEAL_D = V(.050, .088, .104), V(.026, .046, .056); HIDE, HIDE_D = V(.105, .052, .026), V(.045, .022, .012); STEEL, BRASS = V(.50, .51, .53), V(.62, .39, .15)
-OCHRE, WOOL, SKIN = V(.52, .115, .022), V(.060, .050, .042), V(.50, .27, .175); BLACK = V(.008, .008, .009)
+OCHRE, WOOL, SKIN = V(.52, .115, .022), V(.060, .050, .042), V(.46, .262, .172); BLACK = V(.008, .008, .009)
 col = lambda c, k: np.broadcast_to(c, (len(k), 3)) * k[:, None]
 blend = lambda a, b, t: a + (b - a) * t[:, None]
 
@@ -165,8 +165,8 @@ def head(p):
     neck = cone(p, (0, 1.49, .008), (0, 1.668, -.012), .0585, .0530); scm = cone(mirror(p), (.020, 1.515, -.045), (.055, 1.665, -.004), .011, .013); return smin(smin(d, neck, .028), scm, .016)
 def head_fine(p): return noise(p, 420, 121) * .00016 + fbm(p, 90, 122) * .00035
 def head_mat(p, n, ao, cv):
-    q = p - HEAD; m = mirror(q); g = fbm(p, 45, 123); k = (.95 + .12 * g) * mix(.55, 1.05, sat(ao * 1.1)); a = col(SKIN, k); red = np.exp(-length((m - V(.045, -.022, -.05)) / V(.028, .022, .04)) ** 2) * .5 + np.exp(-length((q - V(0, -.026, -.09)) / V(.018, .016, .02)) ** 2) * .5 + np.exp(-length((m - V(.08, -.004, .03)) / V(.02, .034, .03)) ** 2) * .55; a = blend(a, a * V(1.12, .70, .62), sat(red))
-    lip = np.exp(-(length((m - V(.004, -.0560, -.074)) / V(.0235, .0080, .020))) ** 4); a = blend(a, a * V(.82, .48, .46), lip); brow = sstep(1.15, .7, length((m - V(.030, .0245, -.066)) / V(.0225, .0046, .03))) * sat(.75 + noise(p, 500, 125) * .5); scalp = sstep(.0, .012, hairline(p)); beard = sstep(-.030, -.062, q[:, 1]) * sstep(.045, .0, q[:, 2]) * sstep(-.125, -.10, q[:, 1]) * .30 * sat(.7 + noise(p, 600, 126))
+    q = p - HEAD; m = mirror(q); g = fbm(p, 45, 123); k = (.95 + .12 * g) * mix(.55, 1.05, sat(ao * 1.1)); a = col(SKIN, k); red = np.exp(-length((m - V(.045, -.022, -.05)) / V(.028, .022, .04)) ** 2) * .30 + np.exp(-length((q - V(0, -.026, -.09)) / V(.018, .016, .02)) ** 2) * .32 + np.exp(-length((m - V(.08, -.004, .03)) / V(.02, .034, .03)) ** 2) * .55; a = blend(a, a * V(1.12, .70, .62), sat(red))
+    lip = np.exp(-(length((m - V(.004, -.0560, -.074)) / V(.0235, .0080, .020))) ** 4); a = blend(a, a * V(.74, .56, .54), lip); brow = sstep(1.15, .7, length((m - V(.030, .0245, -.066)) / V(.0225, .0046, .03))) * sat(.75 + noise(p, 500, 125) * .5); scalp = sstep(.0, .012, hairline(p)); beard = sstep(-.030, -.062, q[:, 1]) * sstep(.045, .0, q[:, 2]) * sstep(-.125, -.10, q[:, 1]) * .30 * sat(.7 + noise(p, 600, 126))
     eye = sstep(1.1, .8, length((m - V(.030, .0045, -.0640)) / V(.0175, .0095, .012))) * .45; a = blend(a, col(HAIR, np.ones(len(p))), np.maximum(np.maximum(brow * .9, scalp), beard)); a = a * (1 - eye)[:, None]; return a, np.clip(.50 + .10 * g - .12 * lip + .1 * scalp, .3, .9), np.zeros(len(p))
 HAIR = V(.060, .030, .015)
 def hairline(p): # Positive where hair grows.
