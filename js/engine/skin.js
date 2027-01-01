@@ -86,3 +86,35 @@ export function hairMaterial(bones, n, from) {
       }`,
   });
 }
+
+// Hanging cloth, drawn from both sides: the coat's skirt (0) and the scarf (1).
+export function clothMaterial(from) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, uAmb: from.uAmb, uFx: from.uFx, uKeyDir: from.uKeyDir, uKeyCol: from.uKeyCol }, side: THREE.DoubleSide,
+    vertexShader: 'attribute float aWhich; varying vec2 vUv; varying vec3 vW, vN; varying float vWhich; void main() { vW = position; vN = normal; vUv = uv; vWhich = aWhich; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    fragmentShader: /* glsl */`
+      varying vec2 vUv; varying vec3 vW, vN; varying float vWhich;
+      ${EACH_LIGHT} ${FOG}
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      vec3 n, v, diffuse = vec3(0.), through = vec3(0.);
+      void shine(vec3 l, vec3 c) { float d = dot(n, l); diffuse += c * (max(d, 0.) * .9 + .1 * (d * .5 + .5)); through += c * max(-d, 0.); }
+      void main() {
+        float scarf = step(.5, vWhich), face = gl_FrontFacing ? 1. : -1.; vec2 m = vUv * mix(vec2(1.05, .43), vec2(.15, .74), scarf);   // metres
+        if (scarf > .5 && vUv.y > .945 && abs(fract(vUv.x * 11.) - .5) > mix(.44, .20, (vUv.y - .945) / .055)) discard;   // frayed end
+        // Weave and small creases tilt the surface; both fade out before they could shimmer.
+        vec2 w = m * 620.; float near = 1. - smoothstep(.25, .9, fwidth(w.x) + fwidth(w.y)), crease = noise(m * vec2(46., 15.)) + .5 * noise(m * vec2(95., 40.) + 7.); vec3 dx = dFdx(vW), dy = dFdy(vW); vec3 N = normalize(vN);
+        vec3 r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1), high = crease * .0042 + near * .0003 * sin(w.x) * sin(w.y); vec3 grad = sign(det) * (dFdx(high) * r1 + dFdy(high) * r2); n = normalize(abs(det) * N - grad) * face; v = normalize(cameraPosition - vW);
+        float side = min(vUv.x, 1. - vUv.x) * (scarf > .5 ? .15 : 1.05), low = (1. - vUv.y) * .43, age = noise(m * 9.);
+        vec3 a = mix(mix(vec3(.050, .088, .104), vec3(.028, .050, .061), age * .9), mix(vec3(.50, .112, .022), vec3(.27, .050, .012), age * .8), scarf) * (.9 + .22 * near * (sin(w.x) * sin(w.y)) * .5 + .12 * hash(floor(w * .5)) * near);
+        if (scarf < .5) { float hem = min(low, side); a = mix(a, vec3(.085, .044, .022) * (.8 + .4 * age), 1. - smoothstep(.0150, .0165, hem)); a *= 1. - .45 * smoothstep(.0022, .0008, abs(hem - .0170)); a = mix(a, vec3(.052, .040, .028), smoothstep(.16, .0, low) * (.25 + .5 * noise(m * 30.))); if (face < 0.) a = vec3(.050, .030, .020) * (.7 + .5 * age); }
+        else a = mix(a, vec3(.075, .030, .016), (smoothstep(.0045, .0030, abs(vUv.y - .865) * .74) + smoothstep(.0045, .0030, abs(vUv.y - .905) * .74)) * .85);
+        float ao = scarf > .5 ? .92 : (face > 0. ? mix(.45, 1., smoothstep(.0, .16, vUv.y)) * mix(1., .78 + .22 * sin((vUv.x - .5) * 37.5), vUv.y) : .42);
+        EVERY_LIGHT(vW)
+        float up = n.y * .5 + .5, edge = 1. - max(dot(n, v), 0.); vec3 c = a * (uAmb * mix(vec3(.34, .30, .27), vec3(1.08, 1.14, 1.24), up) * ao + diffuse * mix(ao, 1., .4) + through * mix(.06, .32, scarf));
+        c += edge * edge * edge * (a * 1.5 + .02) * (uAmb + uKeyCol * .5) * ao; c = mix(c, vec3(1., .93, .82), uFx.x); gl_FragColor = vec4(mix(c, uFogColor, fogAmount(vW) * .82), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}

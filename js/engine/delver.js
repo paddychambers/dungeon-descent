@@ -21,16 +21,15 @@ const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), v = new THREE.Vector3(
 
 export class Delver {
   constructor(data) {
-    const B = data.bones, n = B.length; this.count = n; this.raw = new Float32Array(n * 16); this.skin = new Float32Array(n * 16); this.inv = B.map(() => new THREE.Matrix4()); this.M = {};
+    const B = data.bones, n = B.length; this.count = n; this.raw = new Float32Array(n * 16); this.skin = new Float32Array(n * 16); this.inv = B.map(() => new THREE.Matrix4()); this.M = {}; this.hook = data.hook;
     B.forEach((name, i) => { this.M[name] = this.raw.subarray(i * 16, i * 16 + 16); new THREE.Matrix4().toArray(this.M[name]); });
     this.ref = { L: new THREE.Vector3(0, 0, 1), R: new THREE.Vector3(0, 0, 1) };
 
     // Record the sculpted pose, so only the change from it moves the mesh. Hands,
     // scabbard and sword were sculpted in their own space and need no offset.
-    this.pose(Float32Array.from(data.joints), { sharp: true }); const H = data.hair; for (let i = 0; i < 3; i++) this.hairBone(i, H[i], H[i + 1], [0, 0, 1]);
+    this.pose(Float32Array.from(data.joints), { sharp: true }); const H = data.hair; for (let i = 0; i < 3; i++) this.hairBone(i, H[i], H[i + 1], [0, 0, 1]); new THREE.Matrix4().makeTranslation(...data.hook).setPosition(v.fromArray(data.hook).add(w.fromArray(data.joints))).toArray(this.M.lamp);
     B.forEach((name, i) => { if (!/^(hand|scab|sword)/.test(name)) this.inv[i].fromArray(this.M[name]).invert(); });
     this.rest = { L: this.ref.L.clone().transformDirection(this.inv[B.indexOf('chest')]), R: this.ref.R.clone().transformDirection(this.inv[B.indexOf('chest')]) };
-    this.hairRest = [0, 1, 2].map(i => new THREE.Matrix4().multiplyMatrices(this.inv[B.indexOf('head')], m1.fromArray(this.M['hair' + (i + 1)])));
 
     const P = data.part, geo = (p, parts) => { const g = new THREE.BufferGeometry(); for (const [name, key, size, unit] of parts) g.setAttribute(name, new THREE.BufferAttribute(P[key], size, unit)); g.setIndex(new THREE.BufferAttribute(P[p], 1)); return g; };
     this.bones = { value: this.skin }; this.mat = bodyMaterial(data.maps, this.bones, n); this.hairMat = hairMaterial(this.bones, n, this.mat.uniforms);
@@ -54,7 +53,8 @@ export class Delver {
       bone(M['upperArm' + q], 0, P[a], P[a + 1], P[a + 2], P[a + 3], P[a + 4], P[a + 5], E.x, E.y, E.z, 0, 1); bone(M['foreArm' + q], 0, P[a + 3], P[a + 4], P[a + 5], P[a + 6], P[a + 7], P[a + 8], E.x, E.y, E.z, 0, 1);
       let kx = (P[l] + P[l + 6]) / 2 - P[l + 3], ky = (P[l + 1] + P[l + 7]) / 2 - P[l + 4], kz = (P[l + 2] + P[l + 8]) / 2 - P[l + 5]; const s = Math.min(1, Math.hypot(kx, ky, kz) * 7), kl = Math.hypot(kx, ky, kz) || 1; kx = kx / kl * s + hx / lh * (1.05 - s); ky = ky / kl * s + hy / lh * (1.05 - s); kz = kz / kl * s + hz / lh * (1.05 - s);
       bone(M['thigh' + q], 0, P[l], P[l + 1], P[l + 2], P[l + 3], P[l + 4], P[l + 5], kx, ky, kz, 0, 1); bone(M['shin' + q], 0, P[l + 3], P[l + 4], P[l + 5], P[l + 6], P[l + 7], P[l + 8], kx, ky, kz, 0, 1);
-      if (o.limp) bone(M['foot' + q], 0, P[l + 6], P[l + 7], P[l + 8], P[l + 6] * 2 - P[l + 3], P[l + 7] * 2 - P[l + 4], P[l + 8] * 2 - P[l + 5], kx, ky, kz, 0, 1); else { const f = o.feet ? o.feet[q] : 0; bone(M['foot' + q], 0, P[l + 6], P[l + 7], P[l + 8], P[l + 6] + hx / lh * f, P[l + 7] - 1, P[l + 8] + hz / lh * f, hx, 0, hz, 0, 1); }
+      if (o.limp) bone(M['foot' + q], 0, P[l + 6], P[l + 7], P[l + 8], P[l + 6] * 2 - P[l + 3], P[l + 7] * 2 - P[l + 4], P[l + 8] * 2 - P[l + 5], kx, ky, kz, 0, 1); else { const t = o.feet && o.feet[q], fx = t ? t.x : hx / lh, fz = t ? t.z : hz / lh, f = t ? t.lift : 0, a = f * 0.8, b = f * 0.22, L = 1 / 0.45; // Flat on the ground; in the air it hangs from the shin, toes a little down.
+        bone(M['foot' + q], 0, P[l + 6], P[l + 7], P[l + 8], P[l + 6] + (P[l + 6] - P[l + 3]) * L * a + fx * b, P[l + 7] - (1 - a) + (P[l + 7] - P[l + 4]) * L * a, P[l + 8] + (P[l + 8] - P[l + 5]) * L * a + fz * b, fx, 0, fz, 0, 1); }
     }
   }
 
@@ -64,7 +64,6 @@ export class Delver {
   limpHand(q, P) { const a = q === 'R' ? 21 : 12, E = this.ref[q], M = this.M['hand' + q]; bone(M, 0, 0, 0, 0, P[a] - P[a + 3], P[a + 1] - P[a + 4], P[a + 2] - P[a + 5], E.x, E.y, E.z, 0, 1); m1.fromArray(M); m2.makeRotationX(Math.PI / 2); m1.multiply(m2); v.copy(WRIST[q]).applyMatrix4(m1); m1.setPosition(P[a + 3] - v.x, P[a + 4] - v.y, P[a + 5] - v.z).toArray(M); }
 
   hairBone(i, a, b, back) { bone(this.M['hair' + (i + 1)], 0, a[0], a[1], a[2], b[0], b[1], b[2], back[0], back[1], back[2], 0, 1); }
-  hairStill() { m1.fromArray(this.M.head); for (let i = 0; i < 3; i++) m2.multiplyMatrices(m1, this.hairRest[i]).toArray(this.M['hair' + (i + 1)]); }
 
   flush() { for (let i = 0; i < this.count; i++) m2.multiplyMatrices(m1.fromArray(this.raw, i * 16), this.inv[i]).toArray(this.skin, i * 16); }
 }

@@ -15,7 +15,7 @@ from sdf import *
 import body as B
 
 OUT = Path(__file__).resolve().parents[2] / 'assets'; SIZE, SS = 1024, 2
-BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'upperArmL', 'upperArmR', 'foreArmL', 'foreArmR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'scab', 'sword', 'hair1', 'hair2', 'hair3']
+BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'upperArmL', 'upperArmR', 'foreArmL', 'foreArmR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'scab', 'sword', 'hair1', 'hair2', 'hair3', 'lamp']
 I = {n: i for i, n in enumerate(BONES)}
 COVER = ('jacket', 'cuirass', 'boots', 'scarf', 'bracer', 'cap', 'head', 'trousers', 'gloveL', 'gloveR', 'scabbard', 'fittings', 'hilt', 'grip')   # Only these may trim what they hide: loose kit swings away.
 HARD = ('pauldron', 'knee', 'greave', 'vambrace', 'bracer', 'belt', 'strap', 'pouches')   # Plates keep their edges even where they dip under cloth.
@@ -32,7 +32,7 @@ L = {
     'buckles': (B.buckles, zero, B.steel_mat(B.BRASS), .0016, 700, None, .9, 0, 0, 0), 'knee': (B.knee, lambda p: fbm(p, 60, 9) * .0007, B.steel_mat(), .0026, 2000, None, .9, 0, 0, 0), 'greave': (B.greave, lambda p: fbm(p, 190, 9, 2) * .0004, leather, .0036, 1500, None, .9, 0, 0, 0),
     'bracer': (B.bracer, B.bracer_fine, leather, .0032, 2200, None, 1., 0, 0, 0), 'vambrace': (B.vambrace, lambda p: fbm(p, 60, 9) * .0008, B.steel_mat(), .0030, 1500, None, 1., 0, 0, 0), 'belt': (B.belt, B.belt_fine, leather, .0036, 2200, 'pelvis', 1., 0, 0, 0),
     'strap': (B.strap, lambda p: fbm(p, 190, 9, 2) * .0004, leather, .0036, 1300, 'soft', 1., 0, 0, 0), 'pouches': (B.pouches, lambda p: fbm(p, 190, 9, 2) * .0004 + fbm(p, 50, 3) * .0008, leather, .0028, 2400, 'pelvis', 1., 0, 0, 0),
-    'metalwork': (B.metalwork, zero, B.steel_mat(B.BRASS), .0017, 1000, 'pelvis', 1., 0, 0, 0), 'lantern': (B.lantern, zero, B.steel_mat(B.STEEL * .55), .0019, 2400, 'pelvis', .9, 0, 0, 0), 'flame': (B.flame, zero, plain((1., .50, .14), .3), .004, 200, 'pelvis', .4, 0, 0, 1),
+    'metalwork': (B.metalwork, zero, B.steel_mat(B.BRASS), .0017, 1000, 'pelvis', 1., 0, 0, 0), 'lantern': (B.lantern, zero, B.steel_mat(B.STEEL * .55), .0019, 2400, 'lamp', .9, 0, 0, 0), 'flame': (B.flame, zero, plain((1., .50, .14), .3), .004, 200, 'lamp', .4, 0, 0, 1),
     'handR': (B.hand, zero, B.skin_mat, .0020, 2400, 'handR', .9, 1, 0, 0), 'gloveR': (B.glove, lambda p: fbm(p, 200, 9, 2) * .0004, B.leather_mat(B.HIDE * .8, B.HIDE_D), .0022, 2200, 'handR', .9, 0, 0, 0),
     'handL': (lh(B.hand), zero, lhm(B.skin_mat), .0020, 2400, 'handL', .9, 1, 0, 0), 'gloveL': (lh(B.glove), lambda p: fbm(p, 200, 9, 2) * .0004, B.leather_mat(B.HIDE * .8, B.HIDE_D), .0022, 2200, 'handL', .9, 0, 0, 0),
     'scabbard': (B.scabbard, B.scab_fine, leather, .0036, 1100, 'scab', 1.1, 0, 0, 0), 'fittings': (B.fittings, B.fit_fine, B.steel_mat(B.BRASS), .0026, 900, 'scab', 1.2, 0, 0, 0),
@@ -68,7 +68,7 @@ def weights(name, p):
     s, u, w = B.ARM1(m); s2, *_ = B.ARM2(m); r = np.minimum(cone(m, B.SHO, B.ELB, 0, 0), cone(m, B.ELB, B.WRI + B.fa * .1, 0, 0)); arm = sstep(-.055, .085, s) * (1 - sstep(.075, .125, r)) * sstep(.10, .17, m[:, 0] + .10 * sstep(.0, .12, s))
     if rigid == 'soft': arm = arm * .30
     if rigid == 'plate': arm = sstep(-.055, .085, s) * .9 + .05   # Bends with the sleeve below, so cloth never pokes through.
-    fo = sstep(-.050, .050, s2) * (arm > 0); ls, lu, lw = B.LEG1(m); leg = sstep(-.045, .125, ls) * (1 - sstep(.0, .05, y - 1.0)); sh = sstep(-.065, .065, B.LEG2(m)[0]); ft = sstep(-.050, .000, B.LEG2(m)[0] - B.SH) * (y < .2); ft = np.maximum(ft, (y < .085) * 1.)
+    fo = sstep(-.050, .050, s2) * (arm > 0); ls, lu, lw = B.LEG1(m); leg = sstep(-.045, .125, ls) * (1 - sstep(.0, .05, y - 1.0)); sh = sstep(-.065, .065, B.LEG2(m)[0]); ft = sstep(-.075, .010, B.LEG2(m)[0] - B.SH) * (y < .2); ft = np.maximum(ft, sstep(.10, .07, y))
     if name == 'greave': sh = np.ones(len(p))
     if name == 'knee': sh = np.full(len(p), .5); leg = np.ones(len(p)); ft = zero(p); arm = zero(p)
     if name in ('bracer', 'vambrace'): arm = np.ones(len(p)); fo = np.ones(len(p))
@@ -161,6 +161,6 @@ def main():
     parts = {'position': i16(P), 'normal': i8(Nn), 'uv': np.round(UV * 65535).astype('<u2'), 'bones': K, 'weights': Wt, 'kind': Fl, 'index': T.ravel().astype('<u4' if len(P) > 65535 else '<u2'), 'hairPosition': i16(hv), 'hairNormal': i8(hn), 'hairTangent': i8(ht), 'hairUv': hu.astype('<f4'), 'hairBones': hk, 'hairWeights': hw, 'hairIndex': hf.ravel().astype('<u2')}
     blob = b''; meta = {}
     for k, a in parts.items(): blob += b'\0' * (-len(blob) % 4); meta[k] = [len(blob), a.size, a.dtype.str[1:]]; blob += a.tobytes()
-    head = json.dumps({'bones': BONES, 'joints': np.round(np.concatenate(B.JOINTS), 5).tolist(), 'hair': [[0, 1.716, .083], [0, 1.672, .150], [0, 1.600, .158], [0, 1.520, .150]], 'parts': meta}).encode(); head += b' ' * (-len(head) % 4)
+    head = json.dumps({'bones': BONES, 'joints': np.round(np.concatenate(B.JOINTS), 5).tolist(), 'hair': [[0, 1.716, .083], [0, 1.672, .150], [0, 1.600, .158], [0, 1.520, .150]], 'hook': np.round(B.LAN + V(0, .090, 0) - B.PELVIS, 4).tolist(), 'parts': meta}).encode(); head += b' ' * (-len(head) % 4)
     (OUT / 'delver.bin').write_bytes(struct.pack('<I', len(head)) + head + blob); say('done', len(P), 'vertices', len(T), 'triangles, hair', len(hf), {f.name: f.stat().st_size // 1024 for f in OUT.iterdir()})
 if __name__ == '__main__': main()
