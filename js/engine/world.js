@@ -135,12 +135,6 @@ export class World {
         trim.tint = 1.18; trim.box(cx - L[0] - 0.12, 0.66, cz - L[1] - 0.12, cx + L[0] + 0.12, 0.86, cz + L[1] + 0.12, 0.4, true); trim.tint = 1;
         this.addBox(cx - L[0] - 0.1, 0, cz - L[1] - 0.1, cx + L[0] + 0.1, 0.86, cz + L[1] + 0.1, 'tomb');
         this.occ.push({ box: true, x0: cx - L[0], x1: cx + L[0], z0: cz - L[1], z1: cz + L[1], y0: 0, y1: 0.8 });
-      } else if (c === 'O') {
-        trim.prism(cx, cz, 1.55, 0, 0.8, 12, 0.4, false);
-        trim.tint = 1.15; trim.prism(cx, cz, 1.68, 0.8, 0.96, 12, 0.4, true, 1.68); trim.tint = 1;
-        this.well = { x: cx, z: cz };
-        this.addCyl(cx, cz, 1.62, 0, 0.96, 'well');
-        this.occ.push({ box: false, x: cx, z: cz, r: 1.5, y0: 0, y1: 0.8 });
       } else if (c === 'G') {
         floor.tint = 0.34; floor.box(cx - 0.62, 0, cz - 1.05, cx + 0.62, 0.05, cz + 1.05, 0.4); floor.tint = 1;
         for (const [bx, bz, bw, bd] of [[-0.72, 0, 0.12, 1.15], [0.72, 0, 0.12, 1.15], [0, 1.1, 0.72, 0.1]]) trim.box(cx + bx - bw, 0, cz + bz - bd, cx + bx + bw, 0.1, cz + bz + bd, 0.5);
@@ -193,10 +187,6 @@ export class World {
     this.finish(floor, worldMaterial(tex.floor, { gloss: 1.5 }));
     this.finish(trim, worldMaterial(tex.trim));
     this.bakeProbes();
-
-    // Dark water in the well.
-    const water = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0d3a3a }));
-    water.position.set(this.well.x, 0.99, this.well.z); this.group.add(water);
 
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(50, 20, 12), skyMaterial());
     this.sky.frustumCulled = false; this.sky.renderOrder = 10;   // drawn last so hidden sky costs nothing

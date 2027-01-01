@@ -39,7 +39,7 @@ export class CameraRig {
 
   // Slow drift around the map behind the menus.
   attract(dt) {
-    this.orbit += dt * 0.05; const w = this.G.world, cx = w.well.x, cz = w.well.z, r = 8.2, a = this.orbit; const c = this.cam;
+    this.orbit += dt * 0.05; const w = this.G.world, [cx, cz] = w.center(...w.map.focus), r = 8.2, a = this.orbit; const c = this.cam;
     c.position.set(cx + Math.sin(a) * r, 2.3 + 0.4 * Math.sin(a * 1.7), cz + Math.cos(a) * r); c.rotation.set(0.05, a + 0.42, 0); if (c.fov !== 74) { c.fov = 74; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
 }

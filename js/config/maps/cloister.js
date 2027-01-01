@@ -4,7 +4,7 @@
 //   G  grave: undead claw out of it
 //   W  window: undead climb in through it
 //   D  main gate    d  back passage (the winch opens both, making a loop)
-//   O  the well     S  player start
+//   S  player start
 // x runs right, z runs down. North is up.
 
 export const CLOISTER = {
@@ -17,7 +17,7 @@ export const CLOISTER = {
     '#....G...G....D...........#',
     'W.............D..G.....G..W',
     '#..P.......P..#.....#.....#',
-    '#......O......#..T..#..T..#',
+    '#.............#..T..#..T..#',
     '#..T.......T..#.....#.....#',
     'W..P.......P..#..G.....G..W',
     '#....G...G....d...........#',
@@ -32,6 +32,7 @@ export const CLOISTER = {
     { id: 'crypt', x0: 15, x1: 26, open: false, wall: [5, 5], ceiling: 5 },
   ],
   start: { yaw: 0 },
+  focus: [7, 7],                 // the menu camera circles this cell
   // Stone beams joining the ring of pillars: [x0, z0, x1, z1] in cells.
   beams: [
     [3, 3, 7, 3], [7, 3, 11, 3], [3, 3, 3, 6], [11, 3, 11, 6],
